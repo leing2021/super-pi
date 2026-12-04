@@ -287,6 +287,36 @@ describe("bash-output-filter: edge cases", () => {
     }
   })
 
+  test("surfaces fullOutputError when the truncated output could not be saved (pi >= 1.6.1)", () => {
+    const output = repeatLines("installing package...", 300)
+    const result = filterBashOutput({
+      command: "npm install",
+      output,
+      isError: false,
+      fullOutputError: "EACCES: permission denied, open '/tmp/pi-bash-abc123.log'",
+    })
+    if (result.filtered) {
+      expect(result.output).toContain("Full output could not be saved: EACCES: permission denied")
+      // no path to point at — the notice must not imply one exists
+      expect(result.output).not.toContain("Full output: ")
+    }
+  })
+
+  test("fullOutputPath wins over fullOutputError when both are present", () => {
+    const output = repeatLines("installing package...", 300)
+    const result = filterBashOutput({
+      command: "npm install",
+      output,
+      isError: false,
+      fullOutputPath: "/tmp/pi-bash-abc123.log",
+      fullOutputError: "stale reason",
+    })
+    if (result.filtered) {
+      expect(result.output).toContain("/tmp/pi-bash-abc123.log")
+      expect(result.output).not.toContain("could not be saved")
+    }
+  })
+
   test("handles ANSI escape sequences in large unknown output", () => {
     const output = repeatLines("\x1b[32mSuccess\x1b[0m: operation completed", 200)
     const result = filterBashOutput({ command: "some-unknown-command", output, isError: false })

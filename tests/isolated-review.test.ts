@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 
 import {
+  aggregateAssistantUsage,
   extractAssistantText,
   loadPromptTemplate,
   runIsolatedReview,
@@ -439,6 +440,45 @@ describe("progress reporting (onProgress)", () => {
   })
 })
 
+describe("aggregateAssistantUsage", () => {
+  const usageLine = (over: Record<string, unknown>) => JSON.stringify({ type: "message_end", message: { role: "assistant", provider: "anthropic", model: "claude-x", usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, totalTokens: 15, cost: { input: 0.01, output: 0.02, cacheRead: 0, cacheWrite: 0, total: 0.03 } }, ...over } })
+
+  test("sums usage across assistant messages for one provider/model", () => {
+    const lines = [usageLine({}), usageLine({}), '{"type":"message_end","message":{"role":"user","content":"hi"}}']
+    const groups = aggregateAssistantUsage(lines)
+    expect(groups.length).toBe(1)
+    expect(groups[0]?.provider).toBe("anthropic")
+    expect(groups[0]?.model).toBe("claude-x")
+    expect(groups[0]?.usage.input).toBe(20)
+    expect(groups[0]?.usage.output).toBe(10)
+    expect(groups[0]?.usage.totalTokens).toBe(30)
+    expect(groups[0]?.usage.cost.total).toBeCloseTo(0.06)
+  })
+
+  test("groups by provider+model when the reviewer switches models mid-run", () => {
+    const other = JSON.stringify({ type: "message_end", message: { role: "assistant", provider: "openai", model: "gpt-x", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } } })
+    const groups = aggregateAssistantUsage([usageLine({}), other])
+    expect(groups.length).toBe(2)
+    expect(groups.map((g) => g.model).sort()).toEqual(["claude-x", "gpt-x"])
+  })
+
+  test("ignores malformed lines, non-assistant messages, and entries without usage", () => {
+    const noUsage = JSON.stringify({ type: "message_end", message: { role: "assistant", provider: "anthropic", model: "claude-x", content: [] } })
+    const groups = aggregateAssistantUsage(["not json", noUsage, '{"type":"agent_start"}'])
+    expect(groups.length).toBe(0)
+  })
+
+  test("guards against non-finite usage numbers", () => {
+    const bad = JSON.stringify({ type: "message_end", message: { role: "assistant", provider: "p", model: "m", usage: { input: Number.NaN, output: "5", cacheRead: 0, cacheWrite: 0, totalTokens: 15, cost: { total: Infinity } } } })
+    const groups = aggregateAssistantUsage([bad])
+    expect(groups.length).toBe(1)
+    expect(groups[0]?.usage.input).toBe(0)
+    expect(groups[0]?.usage.output).toBe(0)
+    expect(groups[0]?.usage.cost.total).toBe(0)
+    expect(groups[0]?.usage.totalTokens).toBe(15)
+  })
+})
+
 describe("isolated_review tool execute (onUpdate forwarding + abort summary)", () => {
   test("forwards progress to onUpdate and reports elapsed in the aborted summary", async () => {
     const { createIsolatedReviewTool } = await import("../extensions/ce-core/tools/isolated-review")
@@ -462,6 +502,76 @@ describe("isolated_review tool execute (onUpdate forwarding + abort summary)", (
     const result = await pending
     expect(result.summary).toMatch(/aborted after \d+s/)
     expect(updates.some((t) => t.includes("spawned"))).toBe(true)
+    cleanup(path.dirname(findingsPath))
+  })
+
+  test("completed run reports reviewerUsage and routes it into the appendUsage sink", async () => {
+    const { createIsolatedReviewTool } = await import("../extensions/ce-core/tools/isolated-review")
+    const findingsPath = tmpFindingsPath()
+    const child = makeFakeChild()
+    const spawnFn = makeSpawnFn([child], [])
+    const recorded: Array<{ kind: string; provider: string; model: string; usage: { input: number }; note?: string }> = []
+    const tool = createIsolatedReviewTool({
+      spawnFn,
+      probeCliVersion: okVersionProbe,
+      appendUsage: (record) => recorded.push(record),
+    })
+
+    const pending = tool.execute({ repoRoot: "/repo", diffBase: "main", findingsPath })
+    const usagePayload = JSON.stringify({ type: "message_end", message: { role: "assistant", provider: "anthropic", model: "claude-x", content: [{ type: "text", text: "done" }], usage: { input: 7, output: 3, cacheRead: 0, cacheWrite: 0, totalTokens: 10, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } } })
+    queueMicrotask(() => {
+      child.emitStdout(usagePayload + "\n")
+      require("node:fs").writeFileSync(findingsPath, "# findings")
+      child.emitExit(0)
+    })
+
+    const result = await pending
+    if (result.status !== "completed") throw new Error(`expected completed, got ${result.status}`)
+    expect(result.reviewerUsage.length).toBe(1)
+    expect(result.reviewerUsage[0]?.usage.input).toBe(7)
+    expect(recorded.length).toBe(1)
+    expect(recorded[0]?.kind).toBe("isolated_review")
+    expect(recorded[0]?.provider).toBe("anthropic")
+    expect(recorded[0]?.model).toBe("claude-x")
+    expect(recorded[0]?.usage.input).toBe(7)
+    expect(recorded[0]?.note).toBe("04-review")
+    cleanup(path.dirname(findingsPath))
+  })
+
+  test("works without an appendUsage sink (older pi, feature-detect path)", async () => {
+    const { createIsolatedReviewTool } = await import("../extensions/ce-core/tools/isolated-review")
+    const findingsPath = tmpFindingsPath()
+    const child = makeFakeChild()
+    const spawnFn = makeSpawnFn([child], [])
+    const tool = createIsolatedReviewTool({ spawnFn, probeCliVersion: okVersionProbe })
+
+    const pending = tool.execute({ repoRoot: "/repo", diffBase: "main", findingsPath })
+    const noSinkPayload = JSON.stringify({ type: "message_end", message: { role: "assistant", provider: "p", model: "m", content: [{ type: "text", text: "ok" }], usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } } })
+    queueMicrotask(() => {
+      child.emitStdout(noSinkPayload + "\n")
+      require("node:fs").writeFileSync(findingsPath, "# findings")
+      child.emitExit(0)
+    })
+
+    const result = await pending
+    expect(result.status).toBe("completed")
+    cleanup(path.dirname(findingsPath))
+  })
+
+  test("cli_not_found degrade carries empty reviewerUsage and never calls the sink", async () => {
+    const { createIsolatedReviewTool } = await import("../extensions/ce-core/tools/isolated-review")
+    const findingsPath = tmpFindingsPath()
+    const recorded: unknown[] = []
+    const tool = createIsolatedReviewTool({
+      spawnFn: makeSpawnFn([], []),
+      probeCliVersion: async () => null,
+      appendUsage: (record) => recorded.push(record),
+    })
+
+    const result = await tool.execute({ repoRoot: "/repo", diffBase: "main", findingsPath })
+    if (result.status !== "degraded") throw new Error(`expected degraded, got ${result.status}`)
+    expect(result.reviewerUsage).toEqual([])
+    expect(recorded.length).toBe(0)
     cleanup(path.dirname(findingsPath))
   })
 })

@@ -302,7 +302,14 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
   const workflowState = createWorkflowStateTool()
   const worktreeManager = createWorktreeManagerTool()
   const reviewRouter = createReviewRouterTool()
-  const isolatedReview = createIsolatedReviewTool()
+  const isolatedReview = createIsolatedReviewTool({
+    // pi >= 1.8.0 records the spawned reviewer's usage into the host
+    // session's footer/session stats (`pi.appendUsage()`); the guard keeps
+    // the 0.85 peer floor loadable on older pi.
+    appendUsage: (record) => {
+      if (typeof pi.appendUsage === "function") pi.appendUsage(record)
+    },
+  })
   const sessionCheckpoint = createSessionCheckpointTool()
   const taskSplitter = createTaskSplitterTool()
   const brainstormDialog = createBrainstormDialogTool()
@@ -621,12 +628,14 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
 
     const output = textBlocks.map((b: any) => b.text).join("")
     const fullOutputPath = (event.details as any)?.fullOutputPath
+    const fullOutputError = (event.details as any)?.fullOutputError
 
     const result = filterBashOutput({
       command,
       output,
       isError: event.isError ?? false,
       fullOutputPath,
+      fullOutputError,
     })
 
     if (!result.filtered) return undefined

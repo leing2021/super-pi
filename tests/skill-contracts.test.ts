@@ -276,6 +276,9 @@ describe("skill package contracts", () => {
     expect(content).toContain("all-green")
     expect(content).toContain("never re-enter the loop")
     expect(content).toContain("full findings chain")
+    // Dispatch-failure escape hatch: 2 failed direct calls must route to codemode channel
+    expect(content).toContain("fails to dispatch twice in a row")
+    expect(content).toContain("tools.isolated_review")
     expect(reviewerSelection).toContain("review_router")
     expect(reviewerSelection).toContain("correctness-reviewer")
     expect(reviewerSelection).toContain("security-reviewer")

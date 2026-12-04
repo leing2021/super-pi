@@ -48,7 +48,7 @@ Code review is **technical evaluation**, not social performance: **verify before
 
 The review executes first in an isolated spawned session via the `isolated_review` tool — a fresh pi session with zero author context runs the reviewer workflow and writes a findings artifact. The main session never reviews its own code unless isolation is unavailable.
 
-Main-session responsibilities: call `isolated_review` (repoRoot, diffBase from handoff, fresh findingsPath under `.context/compound-engineering/findings/`); on `completed` read findings and drive the Fix loop and chain; on `degraded` follow its degraded path; on `aborted` surface to the user — never silently re-run. The sections below define what the spawned reviewer (and a degraded in-session review, verbatim) executes.
+Main-session responsibilities: call `isolated_review` (repoRoot, diffBase from handoff, fresh findingsPath under `.context/compound-engineering/findings/`); on `completed` read findings and drive the Fix loop and chain; on `degraded` follow its degraded path; on `aborted` surface to the user — never silently re-run. If the `isolated_review` call fails to dispatch twice in a row (the assistant turn degenerates into a no-op tool call instead of invoking the tool — a model-generation failure mode, not an extension error), switch channels immediately: issue the call via codemode `tools.isolated_review(...)` instead of a third direct attempt; never retry the same dead path. The sections below define what the spawned reviewer (and a degraded in-session review, verbatim) executes.
 
 ## Workflow
 

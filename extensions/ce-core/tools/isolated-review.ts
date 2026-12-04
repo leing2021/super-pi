@@ -19,6 +19,32 @@ export type SpawnFn = (
   options: { cwd: string },
 ) => ReviewChildProcess
 
+/** Mirrors pi's `UsageRecord` (`pi.appendUsage()`, pi >= 1.8.0); defined locally so the 0.85 peer floor stays compilable. */
+export interface ReviewerUsageRecord {
+  kind: string
+  provider: string
+  model: string
+  usage: ReviewerUsage
+  note?: string
+}
+
+/** Usage totals for one (provider, model) pair, mirroring pi's `Usage` shape. */
+export interface ReviewerUsage {
+  input: number
+  output: number
+  cacheRead: number
+  cacheWrite: number
+  totalTokens: number
+  cost: { input: number; output: number; cacheRead: number; cacheWrite: number; total: number }
+}
+
+/** Aggregated usage for one (provider, model) group from the reviewer session's json stream. */
+export interface ReviewerUsageGroup {
+  provider: string
+  model: string
+  usage: ReviewerUsage
+}
+
 /** Progress text pushed to the host UI while the reviewer session runs. */
 export type ProgressReporter = (text: string) => void
 
@@ -36,8 +62,11 @@ export interface IsolatedReviewInput {
 export interface IsolatedReviewDeps {
   spawnFn: SpawnFn
   probeCliVersion: VersionProbe
+  /** Optional sink for reviewer usage (pi >= 1.8.0 `pi.appendUsage()`); when absent, usage is only reported in the result. */
+  appendUsage?: (record: ReviewerUsageRecord) => void
 }
 
+/** Usage aggregated from the reviewer session's json stream; empty when the reviewer never ran (cli_not_found/version). */
 export type IsolatedReviewResult =
   | {
       status: "completed"
@@ -46,6 +75,7 @@ export type IsolatedReviewResult =
       findingsWritten: boolean
       reviewerOutput: string
       stderrTail: string
+      reviewerUsage: ReviewerUsageGroup[]
     }
   | {
       status: "degraded"
@@ -53,6 +83,7 @@ export type IsolatedReviewResult =
       findingsPath: string
       findingsWritten: true
       spawnError: SpawnErrorCode
+      reviewerUsage: ReviewerUsageGroup[]
     }
   | {
       status: "aborted"
@@ -60,6 +91,7 @@ export type IsolatedReviewResult =
       findingsPath: string
       findingsWritten: boolean
       elapsedMs: number
+      reviewerUsage: ReviewerUsageGroup[]
     }
 
 /** Minimum pi CLI version required by the spawned reviewer session. */
@@ -100,6 +132,72 @@ export function extractAssistantText(lines: string[]): string | null {
     if (text.length > 0) last = text
   }
   return last
+}
+
+/**
+ * Aggregate the reviewer session's model usage from its `--mode json` stream:
+ * every assistant `message_end` carries `message.provider`, `message.model` and
+ * `message.usage` (per-request totals), so the session cost is the sum. Grouped
+ * by (provider, model) because pi's usage records are per-model.
+ */
+export function aggregateAssistantUsage(lines: string[]): ReviewerUsageGroup[] {
+  const groups = new Map<string, ReviewerUsageGroup>()
+  for (const line of lines) {
+    let event: {
+      type?: string
+      message?: {
+        role?: string
+        provider?: string
+        model?: string
+        usage?: {
+          input?: number
+          output?: number
+          cacheRead?: number
+          cacheWrite?: number
+          totalTokens?: number
+          cost?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number; total?: number }
+        }
+      }
+    }
+    try {
+      event = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (event?.type !== "message_end" || event.message?.role !== "assistant") continue
+    const { provider, model, usage } = event.message
+    if (typeof provider !== "string" || typeof model !== "string" || !usage || typeof usage !== "object") continue
+
+    const key = `${provider}\u0000${model}`
+    const group = groups.get(key) ?? {
+      provider,
+      model,
+      usage: {
+        input: 0,
+        output: 0,
+        cacheRead: 0,
+        cacheWrite: 0,
+        totalTokens: 0,
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+      },
+    }
+    const add = (value: number | undefined): number => (typeof value === "number" && Number.isFinite(value) ? value : 0)
+    group.usage.input += add(usage.input)
+    group.usage.output += add(usage.output)
+    group.usage.cacheRead += add(usage.cacheRead)
+    group.usage.cacheWrite += add(usage.cacheWrite)
+    group.usage.totalTokens += add(usage.totalTokens)
+    const cost = usage.cost
+    if (cost && typeof cost === "object") {
+      group.usage.cost.input += add(cost.input)
+      group.usage.cost.output += add(cost.output)
+      group.usage.cost.cacheRead += add(cost.cacheRead)
+      group.usage.cost.cacheWrite += add(cost.cacheWrite)
+      group.usage.cost.total += add(cost.total)
+    }
+    groups.set(key, group)
+  }
+  return [...groups.values()]
 }
 
 export function buildReviewPrompt(input: IsolatedReviewInput): string {
@@ -287,13 +385,13 @@ async function runOnce(
   signal: AbortSignal | undefined,
   timeoutMs: number,
   onProgress?: ProgressReporter,
-): Promise<{ outcome: "completed" | "timeout" | "enoent" | "child_failed" | "aborted"; output: string | null; stderrTail: string }> {
+): Promise<{ outcome: "completed" | "timeout" | "enoent" | "child_failed" | "aborted"; output: string | null; stderrTail: string; usage: ReviewerUsageGroup[] }> {
   const prompt = buildReviewPrompt(input)
   let child: ReviewChildProcess
   try {
     child = deps.spawnFn("pi", promptArgs(prompt), { cwd: input.repoRoot })
   } catch (error) {
-    if (wrapSpawnError(error)) return { outcome: "enoent", output: null, stderrTail: "" }
+    if (wrapSpawnError(error)) return { outcome: "enoent", output: null, stderrTail: "", usage: [] }
     throw error
   }
   onProgress?.("[isolated_review] reviewer spawned (fresh pi session); typical run 2-5 min")
@@ -308,10 +406,11 @@ async function runOnce(
   signal?.addEventListener("abort", onAbort)
   try {
     const { timedOut, code } = await waitForExit(child, timeoutMs)
-    if (signal?.aborted) return { outcome: "aborted", output: null, stderrTail: stderr.tail() }
-    if (timedOut) return { outcome: "timeout", output: null, stderrTail: stderr.tail() }
-    if (code !== 0) return { outcome: "child_failed", output: null, stderrTail: `exited with code ${code}\n${stderr.tail()}` }
-    return { outcome: "completed", output: extractAssistantText(lines), stderrTail: stderr.tail() }
+    const usage = aggregateAssistantUsage(lines)
+    if (signal?.aborted) return { outcome: "aborted", output: null, stderrTail: stderr.tail(), usage }
+    if (timedOut) return { outcome: "timeout", output: null, stderrTail: stderr.tail(), usage }
+    if (code !== 0) return { outcome: "child_failed", output: null, stderrTail: `exited with code ${code}\n${stderr.tail()}`, usage }
+    return { outcome: "completed", output: extractAssistantText(lines), stderrTail: stderr.tail(), usage }
   } finally {
     signal?.removeEventListener("abort", onAbort)
   }
@@ -333,30 +432,33 @@ export async function runIsolatedReview(
   const version = await resolvedDeps.probeCliVersion("pi")
   if (version === null) {
     writeFileSync(input.findingsPath, degradedFindingsContent("cli_not_found", input))
-    return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "cli_not_found" }
+    return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "cli_not_found", reviewerUsage: [] }
   }
   const parsed = parseVersion(version)
   if (!parsed || !meetsMinimum(parsed)) {
     writeFileSync(input.findingsPath, degradedFindingsContent("version", input))
-    return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "version" }
+    return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "version", reviewerUsage: [] }
   }
 
   let lastStderrTail = ""
+  // Usage accumulates across timeout retries: every attempt's tokens were really spent.
+  const totalUsage: ReviewerUsageGroup[] = []
   for (let attempt = 0; attempt <= TIMEOUT_RETRIES; attempt++) {
-    const { outcome, output, stderrTail } = await runOnce(input, resolvedDeps, signal, timeoutMs, onProgress)
+    const { outcome, output, stderrTail, usage } = await runOnce(input, resolvedDeps, signal, timeoutMs, onProgress)
+    for (const group of usage) totalUsage.push(group)
     if (outcome !== "timeout") lastStderrTail = stderrTail
     if (outcome === "aborted") {
       const elapsedMs = Date.now() - startedAt
       writeFileSync(input.findingsPath, abortedFindingsContent(input, elapsedMs, stderrTail))
-      return { status: "aborted", isolation: "aborted", findingsPath: input.findingsPath, findingsWritten: true, elapsedMs }
+      return { status: "aborted", isolation: "aborted", findingsPath: input.findingsPath, findingsWritten: true, elapsedMs, reviewerUsage: totalUsage }
     }
     if (outcome === "enoent") {
       writeFileSync(input.findingsPath, degradedFindingsContent("cli_not_found", input))
-      return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "cli_not_found" }
+      return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "cli_not_found", reviewerUsage: totalUsage }
     }
     if (outcome === "child_failed") {
       writeFileSync(input.findingsPath, degradedFindingsContent("child_failed", input, stderrTail))
-      return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "child_failed" }
+      return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "child_failed", reviewerUsage: totalUsage }
     }
     if (outcome === "timeout") {
       lastStderrTail = stderrTail
@@ -369,11 +471,12 @@ export async function runIsolatedReview(
       findingsWritten: existsSync(input.findingsPath),
       reviewerOutput: output ?? "",
       stderrTail,
+      reviewerUsage: totalUsage,
     }
   }
 
   writeFileSync(input.findingsPath, degradedFindingsContent("timeout", input, lastStderrTail || undefined))
-  return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "timeout" }
+  return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "timeout", reviewerUsage: totalUsage }
 }
 
 export function degradedSummary(result: IsolatedReviewResult): string {
@@ -452,6 +555,12 @@ export function createIsolatedReviewTool(deps?: Partial<IsolatedReviewDeps>) {
         signal,
         onProgress,
       )
+      // Record the reviewer's usage into the host session's footer/session
+      // stats (pi >= 1.8.0 `pi.appendUsage()`); when the sink is absent
+      // (older pi, or tests), usage is still reported in the result.
+      for (const group of result.reviewerUsage) {
+        deps?.appendUsage?.({ kind: "isolated_review", provider: group.provider, model: group.model, usage: group.usage, note: "04-review" })
+      }
       const summary =
         result.status === "completed"
           ? `isolated review completed (prompt: ${prompt.source}); findings at ${result.findingsPath} (written: ${result.findingsWritten})`

@@ -13,6 +13,8 @@ export interface BashOutputFilterInput {
   isError: boolean
   /** Original full output path (if truncated by pi) */
   fullOutputPath?: string
+  /** Why the truncated full output could not be saved, when pi reports it (missing fullOutputPath then) */
+  fullOutputError?: string
 }
 
 export interface BashOutputFilterResult {
@@ -281,7 +283,7 @@ const MIN_FILTER_THRESHOLD = 2048 // 2KB
 const MAX_FILTERED_SIZE = 30720 // 30KB
 
 export function filterBashOutput(input: BashOutputFilterInput): BashOutputFilterResult {
-  const { command, output, isError, fullOutputPath } = input
+  const { command, output, isError, fullOutputPath, fullOutputError } = input
   const originalBytes = Buffer.byteLength(output, "utf-8")
 
   // Don't filter small outputs
@@ -315,7 +317,7 @@ export function filterBashOutput(input: BashOutputFilterInput): BashOutputFilter
       const filteredBytes = Buffer.byteLength(filtered, "utf-8")
       if (filteredBytes < originalBytes * 0.9) {
         return {
-          output: appendFilterNotice(filtered, originalBytes, filteredBytes, "generic", fullOutputPath),
+          output: appendFilterNotice(filtered, originalBytes, filteredBytes, "generic", fullOutputPath, fullOutputError),
           filtered: true,
           originalBytes,
           filteredBytes,
@@ -381,7 +383,7 @@ export function filterBashOutput(input: BashOutputFilterInput): BashOutputFilter
   }
 
   return {
-    output: appendFilterNotice(filtered, originalBytes, filteredBytes, strategyName, fullOutputPath),
+    output: appendFilterNotice(filtered, originalBytes, filteredBytes, strategyName, fullOutputPath, fullOutputError),
     filtered: true,
     originalBytes,
     filteredBytes,
@@ -395,8 +397,17 @@ function appendFilterNotice(
   filteredBytes: number,
   strategy: string,
   fullOutputPath?: string,
+  fullOutputError?: string,
 ): string {
   const saved = formatBytes(originalBytes - filteredBytes)
-  const notice = `\n\n[Output filtered: ${formatBytes(originalBytes)} → ${formatBytes(filteredBytes)} (${saved} saved, strategy: ${strategy})${fullOutputPath ? `. Full output: ${fullOutputPath}` : ""}]`
+  // pi ≥ 1.6.1 reports `fullOutputError` when truncated output could not be
+  // saved (e.g. full temp dir): the retained text is only the tail, so the
+  // loss must be surfaced instead of silently omitting the notice.
+  const fullOutputNote = fullOutputPath
+    ? `. Full output: ${fullOutputPath}`
+    : fullOutputError
+      ? `. Full output could not be saved: ${fullOutputError}`
+      : ""
+  const notice = `\n\n[Output filtered: ${formatBytes(originalBytes)} → ${formatBytes(filteredBytes)} (${saved} saved, strategy: ${strategy})${fullOutputNote}]`
   return output + notice
 }

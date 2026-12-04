@@ -2762,6 +2762,12 @@ describe("compaction hooks", () => {
     expect(result.replaceInstructions).toBe(false)
   })
 
+  test("focus instructions preserve abandoned-branch request and reason (pi 1.8.0 ships the message to the summarizer)", () => {
+    expect(COMPACTION_FOCUS_INSTRUCTIONS).toContain("abandoned")
+    expect(COMPACTION_FOCUS_INSTRUCTIONS).toContain("original request")
+    expect(COMPACTION_FOCUS_INSTRUCTIONS).toContain("reason")
+  })
+
   test("does not register a session_before_compact handler (no prompt-only injection possible)", () => {
     // pi's SessionBeforeCompactResult only accepts `cancel` or a full
     // `compaction` replacement — there is no prompt-only injection field.

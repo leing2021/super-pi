@@ -37,6 +37,7 @@ export const COMPACTION_FOCUS_INSTRUCTIONS = `Additional focus for this summary:
 4. Be concise on the agent's reasoning process; be verbose on concrete state changes and decisions
 5. Keep the "Critical Context" section detailed — this is what the agent needs to continue working
 6. If any tests were run, summarize results by: file, pass/fail count, and specific failure messages
-7. Note any blocked items and their exact error state`
+7. Note any blocked items and their exact error state
+8. When the summarized branch was abandoned (navigation away from a user/custom message): keep the original request verbatim and the reason it was abandoned, so continuation never needs to re-ask the user`
 
 
