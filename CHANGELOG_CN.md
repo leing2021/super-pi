@@ -1,5 +1,11 @@
 # 更新日志
 
+### 0.43.2 — CI 验证目标升级到 pi 1.10.0
+- **devDependencies 升级 `^1.10.0`** (`package.json`)：CI 验证目标升到 pi 1.10.x。审计 1.8.0 → 1.10.0 破坏性变更 — 1.10.0 codemode `reachesTools` 不再返回工具（super-pi 全部工具启动时 `registerTool`，无 `tool_call` 内延迟注册，无需 `pi.registerPendingNamespace()`）；system prompt `model` section 随模型切换（super-pi 无 `before_agent_start`/systemPrompt 构建器）。`tsc --noEmit` 干净，324 测试全绿。peer 下限保持 `>=0.85.0`，`MIN_PI_VERSION` 不变。
+- **`--mode json` 流在 1.10.0 实弹复验**：isolated_review 聚合假设成立 — 真实 spawn 的 `message_end` 带 `message.role: "assistant"`、`message.provider`、`message.model`、`message.usage`；事件类型集合与 `aggregateAssistantUsage()` 消费的一致。1.9.0–1.10.0 无形状变更。
+- **免代码吸收的免费收益**：1.10.0 修复经 symlink/Windows 大小写重复加载同一 `AGENTS.md`（#13004 — 每会话省 context）；1.10.0 codemode 脚本不再启动前等待 MCP server，04-review codemode 逃生通道（`tools.isolated_review(...)`）启动更快；1.9.0 codemode 任意大小写/标点都能解析工具名，逃生通道对模型笔误更鲁棒。
+- **不适用，grep 验证**：GPT-6.3 Astra / llama.cpp thinking levels / Google AI Ultra / Radius / OpenRouter `POST /images`（无 provider 引用），`pi.getAllTools()` `outputSchema` 与 `pi.appendUsage()` 变化（sink 是特性探测，未变），渲染性能（pi 内部）。
+
 ### 0.43.1 — pi 1.8.0 对齐：reviewer 用量记账、全输出丢失可见、被放弃分支摘要
 - **reviewer 子会话成本现在进入主会话统计**（`extensions/ce-core/tools/isolated-review.ts`、`extensions/ce-core/index.ts`）：spawn 出来的 04-review reviewer（2-5 分钟、十几万 token）此前烧的 token 对主会话 footer 和 `/session` 统计完全不可见。`aggregateAssistantUsage()` 对 reviewer `--mode json` 流逐行求和每条 assistant `message_end` 的 usage，按 (provider, model) 分组；`runIsolatedReview` 跨 timeout 重试累计（每次尝试的 token 都真实花掉）且所有终态（completed/degraded/aborted）携带 `reviewerUsage`。工具把每组路由进 `pi.appendUsage()` — pi >= 1.8.0 官方点名 subagent 场景的 API — 经 feature-detect sink（`typeof pi.appendUsage === "function"`），0.85 peer floor 保持可加载：旧 pi 静默维持旧行为，用量仍在工具结果里报告。对畸形流的非有限数守卫。
 - **截断后全输出存不上时现在明说**（`extensions/ce-core/tools/bash-output-filter.ts`、`extensions/ce-core/index.ts`）：pi >= 1.6.1 在截断输出保存失败（如 temp 目录满）时上报 `fullOutputError` — 此时 `fullOutputPath` 缺席，过滤提示静默省略任何指引。提示现在显示 `Full output could not be saved: <原因>`；path 与 error 同时在时 path 优先（陈旧 error 不得暗示文件不存在）。
