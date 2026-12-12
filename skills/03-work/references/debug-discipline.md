@@ -4,6 +4,12 @@ When stop-the-line triggers, follow this order. Skip phases only when explicitly
 
 **Root principle:** a **tight loop** is the skill. A pass/fail signal that is fast, deterministic, and goes red on *this* bug. Everything else is mechanical — bisection, hypothesis-testing, instrumentation all just consume it. No tight loop, no amount of staring at code will save you.
 
+## Redact
+
+This discipline has you paste commands, outputs, and captured artifacts into the session, commits, and PRs. **Redact every secret first**: write `<REDACTED>` in its place. Build loops against env vars, so the credential stays in the environment rather than in what you show. Captured artifacts carry auth headers: quote only the lines that carry the signal.
+
+If the redacted output is not enough to diagnose the bug, say so and ask the user.
+
 ## Phase 1 — Build a tight loop
 
 **This is the skill. Everything else is mechanical.** Spend disproportionate effort here. Be aggressive, be creative, refuse to give up.

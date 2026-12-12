@@ -438,6 +438,32 @@ describe("skill package contracts", () => {
     expect(debug).toContain("05-learn")
   })
 
+  test("03-work debug-discipline requires redacting secrets from shown commands and outputs", () => {
+    const debug = readFileSync(
+      path.join(repoRoot, "skills", "03-work", "references", "debug-discipline.md"),
+      "utf8",
+    )
+
+    // Redact section (sourced from mattpocock diagnosing-bugs 2026-11-27+ window)
+    expect(debug).toContain("Redact")
+    expect(debug).toContain("<REDACTED>")
+    // Build loops against env vars so credentials stay out of what is shown
+    expect(debug).toContain("Build loops against env vars")
+  })
+
+  test("adr template defines what happens when a decision changes", () => {
+    const adr = readFileSync(
+      path.join(repoRoot, "skills", "02-plan", "references", "adr-template.md"),
+      "utf8",
+    )
+
+    // Decision-change flow (sourced from mattpocock adr-when-a-decision-changes 2026-11-27+ window):
+    // new ADR supersedes, old approach lands in Considered Options, old file is deleted (git keeps it)
+    expect(adr).toContain("When a decision changes")
+    expect(adr).toContain("list the old approach in its Considered Options")
+    expect(adr).toContain("Git keeps it")
+  })
+
   test("references files are self-contained — no external skill paths", () => {
     // Scans every .md under skills/references/ for external path leaks.
     // super-pi must not depend on ~/.pi or absolute user paths.
@@ -494,20 +520,23 @@ describe("skill package contracts", () => {
     expect(violations).toEqual([])
   })
 
-  test("domain-language reference defines the CONTEXT.md + ADR consumption contract", () => {
+  test("domain-language reference makes GLOSSARY.md canonical with CONTEXT.md as compat read", () => {
     const domain = readFileSync(
       path.join(repoRoot, "skills", "references", "domain-language.md"),
       "utf8",
     )
 
-    expect(domain).toContain("CONTEXT.md")
+    // Canonical name (mattpocock rename; "CONTEXT" collides with pi's context_handoff/pointer vocabulary)
+    expect(domain).toContain("GLOSSARY.md")
     expect(domain).toContain("ADR")
     // ADR three-condition threshold
     expect(domain).toContain("hard to reverse")
-    // Consumption rule
-    expect(domain).toContain("CONTEXT-MAP.md")
-    // GLOSSARY.md compat read (mattpocock renamed CONTEXT.md -> GLOSSARY.md)
-    expect(domain).toContain("GLOSSARY.md")
+    // Multi-context index uses the GLOSSARY-MAP.md name (as the canonical layout, not a renamed-equivalent note)
+    expect(domain).toContain("a root `GLOSSARY-MAP.md` points to per-context `GLOSSARY.md` files")
+    // CONTEXT.md is a legacy compat read, not the default; new glossaries use GLOSSARY.md
+    expect(domain).toContain("CONTEXT.md")
+    expect(domain).toContain("New glossaries use `GLOSSARY.md`")
+    expect(domain).toContain("prefer `GLOSSARY.md`")
     // Compat must cover every consuming stage, not just the entry skills
     const work = readFileSync(path.join(repoRoot, "skills", "03-work", "SKILL.md"), "utf8")
     const review = readFileSync(path.join(repoRoot, "skills", "04-review", "SKILL.md"), "utf8")
@@ -515,6 +544,9 @@ describe("skill package contracts", () => {
     expect(review).toContain("GLOSSARY.md")
     const brain = readFileSync(path.join(repoRoot, "skills", "01-brainstorm", "SKILL.md"), "utf8")
     expect(brain).toContain("GLOSSARY.md")
+    // 02-plan also consumes the glossary
+    const plan = readFileSync(path.join(repoRoot, "skills", "02-plan", "SKILL.md"), "utf8")
+    expect(plan).toContain("GLOSSARY.md")
   })
 
   test("01-brainstorm context-glossary defines in-definition term relationships", () => {
@@ -629,6 +661,19 @@ describe("skill package contracts", () => {
     expect(codingStyle).toContain("upgrade when")
     // Never-lazy list: trust-boundary guards survive the ladder
     expect(codingStyle).toContain("Never simplify away")
+  })
+
+  test("testing rules name tautological-test and mock-drift antipatterns with independent-truth-source bar", () => {
+    const testing = readFileSync(path.join(repoRoot, "rules", "common", "testing.md"), "utf8")
+
+    // Both antipatterns are named (sourced from mattpocock/skills tdd 2026-11-27+ window)
+    expect(testing).toContain("Tautological")
+    expect(testing).toContain("Mock drift")
+    // The bar: expected values and mock behaviour need an independent source of truth
+    expect(testing).toContain("independent source of truth")
+    // Good/bad contrast is required, not a bare rule statement
+    expect(testing).toContain("BAD:")
+    expect(testing).toContain("GOOD:")
   })
 
   test("code-smells adds dependency-axis tags beyond the Fowler baseline", () => {

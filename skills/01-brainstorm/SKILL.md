@@ -62,12 +62,12 @@ Before summarizing, ensure the design answers:
 
 ## Domain vocabulary (optional)
 
-After mode-specific questions, check if the project has a `CONTEXT.md` (or `GLOSSARY.md`) at root.
+After mode-specific questions, check if the project has a `GLOSSARY.md` (or a legacy `CONTEXT.md`) at root.
 If not, and the brainstorm reveals 3+ domain-specific terms with ambiguous meanings,
 offer to create one using `references/context-glossary.md` (contract: `../references/domain-language.md`).
 Update it inline during the session — don't batch. If it exists, cross-reference and flag conflicts:
 
-> "Your CONTEXT.md defines 'cancellation' as X, but you seem to mean Y — which is it?"
+> "Your GLOSSARY.md defines 'cancellation' as X, but you seem to mean Y — which is it?"
 
 ## Stop conditions
 
@@ -80,13 +80,13 @@ Stop and ask instead of guessing when: requirements conflict, success criteria u
 ## Workflow
 
 1. Scan repository for nearby context
-2. Check for existing `CONTEXT.md` or `GLOSSARY.md` at repo root
+2. Check for existing `GLOSSARY.md` or `CONTEXT.md` at repo root
 3. Determine mode (Startup / Builder / CE)
 4. Run mode-specific questions (use reference files)
 5. Run Premise Challenge
 6. Generate 2-3 alternatives (minimal viable + ideal architecture)
 7. Validate against design checklist
-8. Offer to create/update `CONTEXT.md` if domain terms emerged
+8. Offer to create/update the glossary (`GLOSSARY.md`; update a legacy `CONTEXT.md` in place) if domain terms emerged
 9. Use `brainstorm_dialog` `summarize` to finalize
 10. Capture requirements in `docs/brainstorms/`
 11. Get explicit user approval

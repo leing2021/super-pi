@@ -24,6 +24,31 @@ MANDATORY workflow:
 3. Verify mocks are correct
 4. Fix implementation, not tests (unless tests are wrong)
 
+## Test Antipatterns
+
+Two failure modes make a test worthless while it still passes. Both are blocked by the same bar: **expected values and mock behaviour must come from an independent source of truth** — a known-good literal, a worked example, the spec, a recorded response, the dependency's docs or types, or a contract test. Never from recomputing the way the code does.
+
+**Tautological** — the assertion recomputes the expected value the way the code does, so it passes by construction and can never disagree with the implementation. Tell: change the algorithm and the test still passes.
+
+```typescript
+// BAD: expected value is recomputed by the same logic under test
+const expected = items.reduce((sum, i) => sum + i.price, 0)
+expect(calculateTotal(items)).toBe(expected)
+
+// GOOD: expected value is an independent, known literal
+expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15)
+```
+
+**Mock drift** — a boundary mock returns, raises, or writes something the real dependency never would, so the suite passes against behaviour that does not exist. Take the mock's behaviour from an independent source of truth too: a recorded response, the dependency's docs or types, or a contract test.
+
+```typescript
+// BAD: mock invents a field the real API does not return
+const userClient = { get: async () => ({ id: 1, plan: "pro", vip: true }) }
+
+// GOOD: mock mirrors a recorded response / the API's declared type
+const userClient = { get: async () => ({ id: 1, plan: "pro" }) }
+```
+
 ## Agent Support
 
 - **tdd-guide** - Use PROACTIVELY for new features, enforces write-tests-first

@@ -27,4 +27,4 @@ List the concrete outcomes that would mean this work succeeded.
 ## Domain vocabulary
 
 List any canonical terms established during this session.
-If a `CONTEXT.md` was created or updated, link it here.
+If a glossary (`GLOSSARY.md`, or a legacy `CONTEXT.md`) was created or updated, link it here.

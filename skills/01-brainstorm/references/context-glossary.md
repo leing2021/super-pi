@@ -1,10 +1,10 @@
-# Context Glossary
+# Glossary (`GLOSSARY.md`)
 
 An optional project vocabulary file that persists domain terms across sessions.
 
 ## When to create
 
-Create `CONTEXT.md` at repo root **only when** the brainstorm reveals 3+ domain-specific terms
+Create `GLOSSARY.md` at repo root **only when** the brainstorm reveals 3+ domain-specific terms
 that have ambiguous or overloaded meanings. Skip for trivial features.
 
 ## Format
@@ -43,5 +43,5 @@ _Avoid_: aliases to discourage
 ## Multiple bounded contexts
 
 If the project has clearly separated domains (e.g. ordering vs billing), create a
-`CONTEXT-MAP.md` at root that lists each context and its `CONTEXT.md` location.
-Most projects need only a single root `CONTEXT.md`.
+`GLOSSARY-MAP.md` at root that lists each context and its `GLOSSARY.md` location.
+Most projects need only a single root `GLOSSARY.md`. A legacy `CONTEXT-MAP.md` + `CONTEXT.md` layout stays readable — update it in place.

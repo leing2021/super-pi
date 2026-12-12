@@ -41,3 +41,9 @@ Only when they add genuine value:
 - Easy-to-reverse decisions — just reverse them
 - Obvious choices — nobody will wonder why
 - No real alternative — nothing to record
+
+## When a decision changes
+
+The code says _what_ the system does and stays the source of truth for it. An ADR adds _why_. When the code moves on from an ADR, write a new ADR for the new decision, list the old approach in its Considered Options ("we did this, and dropped it, because..."), and delete the old ADR — Git keeps it.
+
+Also delete any ADR that no longer clears the three-condition bar above.
