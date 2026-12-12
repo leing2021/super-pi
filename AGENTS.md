@@ -24,6 +24,8 @@ Built with TypeScript, tested with Bun test runner, published to npm as `@leing2
 bun test              # Run all tests
 ```
 
+上游升级跟进（pi 升级对齐 / mattpocock 吸收扫描）：`/skill:super-pi-upstream-sync`（流程与节奏见该 skill；术语表规范名为 `GLOSSARY.md`，0.44.0 起）
+
 ## Architecture
 
 ```
