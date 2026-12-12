@@ -39,4 +39,5 @@ class Point(NamedTuple):
 
 ## Reference
 
-See skill: `python-patterns` for comprehensive Python idioms and patterns.
+See [common/coding-style.md](../common/coding-style.md) for the language-agnostic rules this file extends.
+

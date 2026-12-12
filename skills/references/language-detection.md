@@ -9,6 +9,9 @@ Detect the project's primary language by checking for these files in the repo ro
 | `Cargo.toml` | Rust | `rules/rust/` |
 | `go.mod` | Go | `rules/golang/` |
 | `requirements.txt` / `pyproject.toml` / `setup.py` | Python | `rules/python/` |
+| `composer.json` | PHP | `rules/php/` |
+| `pom.xml` / `build.gradle` | Java | `rules/java/` |
+| `CMakeLists.txt` (or `.cpp`/`.cc` sources) | C++ | `rules/cpp/` |
 
 ## Rules loading strategy
 
@@ -42,7 +45,20 @@ Override mapping by topic:
 - `common/coding-style.md` ← `web/coding-style.md` ← `<lang>/coding-style.md`
 - `common/patterns.md` ← `web/patterns.md` ← `<lang>/patterns.md`
 - `common/security.md` ← `web/security.md` ← `<lang>/security.md`
-- `common/hooks.md` ← `web/hooks.md` ← `<lang>/hooks.md`
+
+> The `hooks` topic was removed (2026-12-12): the whole family was host-agent-specific (Claude Code hooks/permissions) despite the common layer's universal-principles charter. Host-agent configuration belongs to the host agent's own docs.
+
+## Framework overlay
+
+Some frameworks have their own rule directory on top of the language directory. When the project's `package.json` lists the dependency, load the framework rules **in addition to** the language rules (language rules still apply — framework rules extend, not replace):
+
+| `package.json` dependency | Framework overlay |
+|---------------------------|-------------------|
+| `react` | `rules/react/` |
+| `react-native` | `rules/react-native/` |
+| `vue` | `rules/vue/` |
+
+A React Native project loads both overlays (`react` is a `react-native` dependency). A Vue project loads `rules/vue/`. A project with none of these dependencies (Svelte, Angular without overlays, backend-only) loads no overlay — no overlay exists, no noise. Framework overlays follow the same precedence chain as language rules: project-level > package-level.
 
 ## Do not load all rules at once
 

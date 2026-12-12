@@ -36,4 +36,5 @@ class CreateUserRequest:
 
 ## Reference
 
-See skill: `python-patterns` for comprehensive patterns including decorators, concurrency, and package organization.
+See [common/patterns.md](../common/patterns.md) for the language-agnostic rules this file extends.
+

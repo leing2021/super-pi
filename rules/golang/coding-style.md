@@ -29,4 +29,5 @@ if err != nil {
 
 ## Reference
 
-See skill: `golang-patterns` for comprehensive Go idioms and patterns.
+See [common/coding-style.md](../common/coding-style.md) for the language-agnostic rules this file extends.
+

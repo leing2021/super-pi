@@ -44,7 +44,7 @@ Before marking code complete:
 
 - [ ] Code is readable and well-named
 - [ ] Functions are focused (<50 lines)
-- [ ] Files are cohesive (<800 lines)
+- [ ] Source files are cohesive (under the 800-line soft maintainability ceiling, or include a reason for a deliberate exception)
 - [ ] No deep nesting (>4 levels)
 - [ ] Errors are handled explicitly
 - [ ] No hardcoded secrets or credentials
@@ -70,7 +70,7 @@ Before marking code complete:
 |-------|---------|--------|
 | CRITICAL | Security vulnerability or data loss risk | **BLOCK** - Must fix before merge |
 | HIGH | Bug or significant quality issue | **WARN** - Should fix before merge |
-| MEDIUM | Maintainability concern | **INFO** - Consider fixing |
+| MEDIUM | Maintainability concern, including an unexplained source file over the soft 800-line ceiling | **INFO** - Consider fixing |
 | LOW | Style or minor suggestion | **NOTE** - Optional |
 
 ## Agent Usage
@@ -111,8 +111,10 @@ Use these agents for code review:
 
 ### Code Quality
 
+- Symptom-level bug fix - check the function's other callers; a guard in the
+  shared function beats a guard repeated in each caller
 - Large functions (>50 lines) - split into smaller
-- Large files (>800 lines) - extract modules
+- Large files (over the 800-line soft ceiling) - extract modules, or document the deliberate exception
 - Deep nesting (>4 levels) - use early returns
 - Missing error handling - handle explicitly
 - Mutation patterns - prefer immutable operations
@@ -138,4 +140,3 @@ This rule works with:
 - [testing.md](testing.md) - Test coverage requirements
 - [security.md](security.md) - Security checklist
 - [git-workflow.md](git-workflow.md) - Commit standards
-- [agents.md](agents.md) - Agent delegation

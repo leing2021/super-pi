@@ -151,4 +151,5 @@ cargo test --doc                 # Doc tests only
 
 ## References
 
-See skill: `rust-testing` for comprehensive testing patterns including property-based testing, fixtures, and benchmarking with Criterion.
+See [common/testing.md](../common/testing.md) for the language-agnostic rules this file extends.
+

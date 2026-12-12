@@ -35,4 +35,5 @@ def test_database_connection():
 
 ## Reference
 
-See skill: `python-testing` for detailed pytest patterns and fixtures.
+See [common/testing.md](../common/testing.md) for the language-agnostic rules this file extends.
+

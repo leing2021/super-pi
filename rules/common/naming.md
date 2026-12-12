@@ -1,5 +1,7 @@
 # Naming Convention
 
+> Scope: TypeScript-context naming (this repo's own language). Language-specific casing for other languages belongs to the applicable language rule, not here.
+>
 > One rule: **use simple, everyday, low-ambiguity words. Avoid jargon, avoid vagueness.**
 
 ---

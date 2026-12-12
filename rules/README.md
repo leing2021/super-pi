@@ -11,18 +11,23 @@ rules/
 │   ├── testing.md
 │   ├── performance.md
 │   ├── patterns.md
-│   ├── hooks.md
-│   ├── agents.md
 │   └── security.md
 ├── typescript/      # TypeScript/JavaScript specific
 ├── python/          # Python specific
 ├── golang/          # Go specific
 ├── rust/            # Rust specific
-└── web/             # Web and frontend specific
+├── web/             # Web and frontend specific
+├── php/             # PHP specific
+├── cpp/             # C++ specific
+├── java/            # Java specific
+├── react/           # React framework overlay (loads on top of typescript/)
+├── react-native/    # React Native framework overlay (loads on top of react/)
+└── vue/             # Vue framework overlay (loads on top of typescript/)
 ```
 
 - **common/** contains universal principles — no language-specific code examples.
-- **Language directories** extend the common rules with framework-specific patterns, tools, and code examples. Each file references its common counterpart. Bundled languages: TypeScript, Python, Go, Rust, Web. Other languages: add a project-level `rules/language-detection.md` marker row plus your own rules directory (same table format as the built-in map in the super-pi package).
+- **Language directories** extend the common rules with framework-specific patterns, tools, and code examples. Each file references its common counterpart. Bundled languages: TypeScript, Python, Go, Rust, Web, PHP, Java, C++. Other languages: add a project-level `rules/language-detection.md` marker row plus your own rules directory (same table format as the built-in map in the super-pi package).
+- **Framework overlays** (`react/`, `react-native/`, `vue/`) load **on top of** the detected language directory when the project's `package.json` lists the dependency — see the Framework overlay section of `skills/references/language-detection.md`.
 - **`review-checklist.md`** (optional, per language) holds precise, actionable defect patterns for code review — distinct from `patterns.md` which holds reusable design patterns. Currently used by `golang/`, `python/`, and `typescript/`.
 
 ## Installation
@@ -34,14 +39,16 @@ rules/
 > language-specific files.
 
 ```bash
-# Install common rules (required for all projects)
-cp -r rules/common ~/.claude/rules/common
+# Install common rules (required for all projects) — copy to your agent's
+# rules location; for pi installs the package-level rules/ are picked up
+# automatically, and project-level {repo-root}/rules/ override them.
+cp -r rules/common <your-rules-root>/common
 
 # Install language-specific rules based on your project's tech stack
-cp -r rules/typescript ~/.claude/rules/typescript
-cp -r rules/python ~/.claude/rules/python
-cp -r rules/golang ~/.claude/rules/golang
-cp -r rules/web ~/.claude/rules/web
+cp -r rules/typescript <your-rules-root>/typescript
+cp -r rules/python <your-rules-root>/python
+cp -r rules/golang <your-rules-root>/golang
+cp -r rules/web <your-rules-root>/web
 
 # Attention ! ! ! Configure according to your actual project requirements; the configuration here is for reference only.
 ```
@@ -49,7 +56,7 @@ cp -r rules/web ~/.claude/rules/web
 ## Rules vs Skills
 
 - **Rules** define standards, conventions, and checklists that apply broadly (e.g., "80% test coverage", "no hardcoded secrets").
-- **Skills** (`skills/` directory) provide deep, actionable reference material for specific tasks (e.g., `python-patterns`, `golang-testing`).
+- **Skills** (`skills/` directory) provide deep, actionable reference material for specific tasks (e.g., `github-commit-super-pi`).
 
 Language-specific rule files reference relevant skills where appropriate. Rules tell you *what* to do; skills tell you *how* to do it.
 
@@ -62,7 +69,6 @@ To add support for a new language (e.g., `zig/`):
    - `coding-style.md` — formatting tools, idioms, error handling patterns
    - `testing.md` — test framework, coverage tools, test organization
    - `patterns.md` — language-specific design patterns
-   - `hooks.md` — PostToolUse hooks for formatters, linters, type checkers
    - `security.md` — secret management, security scanning tools
    - `review-checklist.md` — *(optional)* precise defect patterns for code review, used together with `common/code-review.md`
 3. Each file should start with:

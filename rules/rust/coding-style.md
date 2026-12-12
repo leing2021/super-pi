@@ -148,4 +148,5 @@ src/
 
 ## References
 
-See skill: `rust-patterns` for comprehensive Rust idioms and patterns.
+See [common/coding-style.md](../common/coding-style.md) for the language-agnostic rules this file extends.
+

@@ -1,5 +1,23 @@
 # 更新日志
 
+### 0.45.0 — ECC rules/ 同步第二轮（窗口 2026-08-29 → 2026-12-10）
+
+来源：[affaan-m/ECC](https://github.com/affaan-m/ECC)（本包 `rules/` 树的源头），21 个 commit 筛出 5 处内容改进，覆盖 4 个 common 规则文件；拒绝项记录于 `docs/out-of-scope/2026-12-12-ecc-upstream-rules-sync.md`。审查第一轮发现其中两处改进的目标文件本身就是宿主专属文件——下方 BREAKING 覆盖之，原两条按中间态重写而非按中间态发布。
+
+- **BREAKING（rules）：common 规则移除 Claude Code 专属内容**（2026-12-12 去 Claude 化）：删除 `rules/common/hooks.md`、`rules/common/agents.md` 及五个语言 `hooks.md`——100% 宿主专属内容（Claude Code hooks/权限/TodoWrite、`~/.claude/agents/` subagent 编排），源自 ECC 树——在 Claude 宿主语境里有归属，在本 pi-native 包里只是默认加载链上的噪音。`hooks` topic 从 language-detection 覆盖映射移除。`rules/common/performance.md` 瘦身为 provider 中立的 Context Window Management 节；模型选型与 extended-thinking/effort 指引（Haiku/Sonnet/Opus、`/effort`、`~/.claude/settings.json`、Plan Mode）删除——宿主 agent 配置归宿主 agent 自己的文档，变化太快不值得镜像（上游 11fdfb14/b95a4170/a8980776 的改进随删除内容一并作废）。宿主残留引用同轮清理：`git-workflow.md` attribution 注、`rules/README.md` 安装路径（改为 `<your-rules-root>` 占位；pi 安装自动拾取包内 rules）、`typescript/coding-style.md` 悬空 "See hooks" 行。common topics 12 → 10（README/rules README/language-detection 同步）。下游 fork 过这些文件的项目不受影响：项目级 `rules/` 始终优先，删包内文件不会破坏项目级副本。
+- **投机抽象门槛具体化** (`rules/common/coding-style.md` YAGNI 节)："单实现不抽接口、单产品不建工厂、恒定值不加配置项——刻意边界不算投机"（含 repository interface 示例）。上游 1cf547bf/676f3f3d。
+- **800 行硬上限软化为可维护性天花板** (`rules/common/coding-style.md` + `rules/common/code-review.md`)："200-400 常见，800 为软上限；测试/生成/第三方文件在其角色正当的时候可超出"。review 清单改为要求对刻意超限给出理由，而非自动标红。上游 676f3f3d。
+- **common 层命名语言中立化** (`rules/common/coding-style.md`)：JS 专属 casing 清单（`camelCase`/`PascalCase`/`UPPER_SNAKE_CASE`）替换为语言无关命名原则 + language-note 覆盖说明——casing 归各语言规则。修复结构性矛盾（common 层写 JS casing）。上游 a0ecb793/013ed0a8/072e4684。
+- **review 侧补根因指引** (`rules/common/code-review.md`)：症状级 bug 修复现以"共享函数里一处守卫胜过每处重复守卫"标记。上游 1cf547bf。
+
+本地独有资产保留（非上游 drift）：`code-review.md` Precision Discipline 节（super-pi #14）、`coding-style.md` The Ladder + debt marker（ponytail 吸收 9ad3b35）。
+
+- **common 删除的 casing 在 TypeScript 层承接** (`rules/typescript/coding-style.md` 新增 `Casing` 节)：从 common 层删掉的 JS 专属清单落到 ECC a0ecb793 指定的归属地——语言规则。`rules/common/naming.md` 加 TypeScript 语境 scope 声明（其 role 表是 TS 专属）。review "large files" 条目与软上限措辞对齐。审查第一轮 F1（P1）+ F2/F3（P2）已修，增量复审通过。
+- **新增语言规则：PHP、Java、C++** (`rules/php/`、`rules/java/`、`rules/cpp/`，各 4 文件，按去 Claude 化先例无 `hooks.md`)：同步自 ECC 并清洗。悬空 "See skill" 引用（java：`springboot-*`/`quarkus-*`/`jpa-patterns`；php：`laravel-*`/`api-design`/`backend-patterns`/`tdd-workflow`；cpp：`cpp-coding-standards`/`cpp-testing`；**遗留波次：rust/python/golang 11 文件**——`rust-patterns`/`python-patterns`/`golang-patterns`/`django-security` 等，第一波吸收就带入）替换为本地 `../common/` 指引——2026-08-29 的拒绝理由（悬空引用）这次从源头修复，契约测试以大小写不敏感方式扫**全部** rules 目录（java/testing.md 曾因小写 "see skill" 逃逸一次）。部分反转 0.33.1 低频裁剪：内置语言按需回补，且 ECC 是有维护的上游而非冻结快照。检测标记接线：`composer.json`→PHP、`pom.xml`/`build.gradle`→Java、`CMakeLists.txt`/`.cpp`→C++；扩展名映射 `.php`/`.java`/`.cpp`/`.cc` 在 04-review 恢复（本版早前删掉的悬空 `.java`→java 映射重新合法）。
+- **新增框架叠加协议 + React / React Native / Vue 叠加层** (`rules/react/`、`rules/react-native/`、`rules/vue/`；`language-detection.md` 新增 "Framework overlay" 节)：加载模型增加依赖门控的第二维度——当 `package.json` 声明 `react`、`react-native` 或 `vue` 时，叠加目录**在语言规则之上额外**加载（语言规则仍然适用）。React Native 同时加载 `react-native/` 与 `react/`。Vue/Svelte/无依赖 Angular 项目不多加载任何东西——无叠加层即无噪音（0.45.0 拒绝 fastapi 的担忧由此化解：按依赖存在门控，而非把框架规则塞进语言目录）。`Rules loaded:` manifest 在 03-work 与 04-review 增加 `framework=<react|react-native|vue|N/A>` 维度。
+
+测试：329 passing（1465 assertions）——+1 契约测试，逐锚基线证伪——每个正锚验证 HEAD 0 命中、每个负锚验证 HEAD 命中后消失、零永真锚（每轮审查员复核）+ 突变判别。`tsc --noEmit` 干净。
+
 ### 0.44.0 — 上游吸收：永真测试 + mock 漂移反模式、debug 脱敏、ADR 决策变化流程、GLOSSARY.md 规范名
 - **术语表惯例切换为 `GLOSSARY.md` 规范名** (`skills/references/domain-language.md`、四个 stage SKILL.md、`context-glossary.md`、`requirements-template.md`、README/README_CN)：完成 0.43.0 的半成品——那次只加了兼容**读**，新建默认仍是 `CONTEXT.md`。现在 `GLOSSARY.md` 为规范名（mattpocock 改名理由——"CONTEXT" 撞 `AGENTS.md`/`CLAUDE.md` 系 agent 上下文文件，且撞 pi 自身 `context_handoff`/context pointer 词汇），多 context 索引为 `GLOSSARY-MAP.md`，指向各 context 的 `GLOSSARY.md`。新建术语表用 `GLOSSARY.md`；两名并存时优先 `GLOSSARY.md` 并标记重复；既有 `CONTEXT.md`/`CONTEXT-MAP.md` 布局继续可读——原地更新，不强制迁移。来源：mattpocock `domain-modeling`/`wait-what`（GLOSSARY-MAP bounded context 索引 + 通用语言用法）。
 - **testing 规则新增测试反模式** (`rules/common/testing.md`)：新增 `Test Antipatterns` 节，定义 **Tautological（永真测试）**（断言用被测实现同款算法重算期望值——构造即通过、永远无法与实现分歧；期望值必须来自独立真值源：已知字面量、手工算例、规格）与 **Mock drift（mock 漂移）**（边界 mock 返回/抛出/写入真实依赖不会有的行为——测试套件通过与不存在的行为；mock 行为同样须来自录制响应、依赖文档/类型、契约测试）。均含 GOOD/BAD 对照。来源：mattpocock/skills tdd `tests.md`/`mocking.md` + `tdd-mock-drift` changeset（2026-11-27+ 窗口）；此前 `testing.md` 仅一行裸句（"Verify mocks are correct"），无失效模式定义。

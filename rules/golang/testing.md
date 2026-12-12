@@ -28,4 +28,5 @@ go test -cover ./...
 
 ## Reference
 
-See skill: `golang-testing` for detailed Go testing patterns and helpers.
+See [common/testing.md](../common/testing.md) for the language-agnostic rules this file extends.
+

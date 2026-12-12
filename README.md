@@ -206,11 +206,11 @@ Commit everything to git — these files are the project's traceable memory.
 |-----------|------:|
 | Skills | 7 |
 | Tools | 12 CE + 10 Pi built-in |
-| Rules | 78 |
+| Rules | 63 |
 | TypeScript lines | ~4,900 |
-| Tests | 314 (1252 assertions) |
+| Tests | 329 (1465 assertions) |
 
-Rules in `rules/` cover 12 common topics + language-specific sets (TypeScript, Python, Go, Rust, Web). Project-level overrides take priority; projects can also add other languages via a project-level `rules/language-detection.md` marker map plus their own rules directory (append + same-marker wins).
+Rules in `rules/` cover 10 common topics + language-specific sets (TypeScript, Python, Go, Rust, Web, PHP, Java, C++) plus framework overlays (React, React Native, Vue) that load on top of the language rules when `package.json` lists the dependency. Project-level overrides take priority; projects can also add other languages via a project-level `rules/language-detection.md` marker map plus their own rules directory (append + same-marker wins).
 
 ---
 
