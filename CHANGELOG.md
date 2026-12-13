@@ -1,5 +1,23 @@
 # Changelog
 
+### 0.46.0 — Capacity-aware tiered model routing (window 2026-12-13)
+
+Stage routing now checks context capacity before every model switch. Verified by 389 unit tests (tsc clean) plus four live-chain rounds and a real-TUI A/B acceptance covering fallback-prompt visibility, ask_user_question selector interaction, the 03-work TDD chain, and handoff fulfillment for 03-work/05-learn.
+
+- **Capacity-aware tiered routing** (`extensions/ce-core/utils/stage-routing.ts` + new `utils/context-pruning.ts`): before `setModel`, actual `ctx.getContextUsage()` (plus a reserve) is compared against the target model's declared `contextWindow` (pi synthesizes 128000 for undeclared windows; no theoretical-window inference). Three tiers, in order: (1) fits → switch normally; (2) overflows with a validated stage handoff → deterministic prune at the turn boundary — earlier-stage entries are omitted from model-visible context (session file keeps full history, `/tree` recovers), a handoff pointer is injected, and the chain continues in the same session; (3) cannot switch safely (unknown capacity, invalid/stale handoff) → the stage SKILL.md read is blocked before entering model context, the agent loop stops, and a switch-window prompt is shown. No silent lossy compaction runs on the default path.
+- **Compaction guard (one-shot rollback valve)**: every capacity-based switch (tier 1 and tier 2) arms a guard that cancels the first pi automatic compaction after the switch and rolls back to the larger-context model. Manual `/compact` always passes through (user intent wins). Cancel decisions hold on all paths; rollback failure is reported honestly (`ROLLBACK FAILED` + reason) instead of being swallowed.
+- **Stage-level manual override**: an internal-model-switch flag distinguishes extension-initiated `setModel` from user `model_select` events; a manual `/model` during a stage records a lock that the hook honors until the next stage boundary, where `modelStrategy` is restored. A manual switch the context cannot hold produces an advisory warning, never a block.
+- **Handoff validation hardening** (`tools/context-handoff.ts`): the stage start time is recorded at routing (freshness baseline); tier 2 validates existence, freshness, stage-transition consistency, and completeness before pruning. Cross-session resumes without an in-session source-stage routing therefore fall to tier 3 (deterministic, no stale-handoff pruning).
+- **tsc CI gate**: `typecheck` script + `typescript` devDependency + a `bun run typecheck` step before `bun test` in `.github/workflows/test.yml` — type errors now block CI, not just review.
+- **GLOSSARY.md tracked at repo root**: the stage-routing term set (Stage / Stage routing / Capacity check / Tiered fallback / Deterministic prune / Compaction guard / Manual override / Internal model switch / Handoff / Carrier form, plus the disclosure-isolation pair Public stream / Internal mirror) becomes the canonical vocabulary, continuing the 0.44.0 convention.
+- **Docs**: README/README_CN routing sections and `skills/references/pipeline-config.md` document the tiered flow, override semantics, and the `contextWindow` declaration requirement.
+
+Known limitations (tracked, not widened this release):
+
+1. Compaction-guard live triggering depends on pi's internal threshold scheduling — it cannot be forced deterministically from the extension side.
+2. Terminate's program-level determinism (process exit) cannot be proven from session files alone.
+3. Stage fulfillment for 01/02/04 is unit-tested but not yet live-verified (03-work/05-learn are).
+
 ### 0.45.0 — ECC rules/ sync round 2 (window 2026-08-29 → 2026-12-10)
 
 Source: [affaan-m/ECC](https://github.com/affaan-m/ECC) (origin of this package's `rules/` tree), 21 commits filtered to 5 content refinements across 4 common rules; rejections recorded in `docs/out-of-scope/2026-12-12-ecc-upstream-rules-sync.md`. Review round 1 exposed that two refinements targeted host-agent-specific files — the de-Claude pass below supersedes them; those bullets were rewritten rather than shipped as intermediate states.

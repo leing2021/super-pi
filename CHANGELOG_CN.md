@@ -1,5 +1,23 @@
 # 更新日志
 
+### 0.46.0 — 容量感知三层模型路由（窗口 2026-12-13）
+
+Stage routing 在每次切换前先检查上下文容量。验证：389 单测（tsc 0 错误）+ 四轮 live 链路 + 实机 TUI A/B 验收，覆盖降级提示可见性、ask_user_question 选择器交互、03-work TDD 链路与 03-work/05-learn 的 handoff 履约。
+
+- **容量感知三层路由**（`extensions/ce-core/utils/stage-routing.ts` + 新增 `utils/context-pruning.ts`）：`setModel` 前，将实际 `ctx.getContextUsage()`（加预留）与目标模型声明的 `contextWindow` 比较（pi 对未声明窗口合成 128000，不做理论窗口推断）。三层按序：(1) 放得下 → 正常切换；(2) 放不下且有已验证的 stage handoff → turn 边界确定性裁剪——早期 stage 条目从模型可见上下文省略（会话文件保留全史，`/tree` 可恢复），注入 handoff 指针，同会话继续链路；(3) 无法安全切换（容量未知、handoff 无效/过期）→ stage SKILL.md read 在进入模型上下文前被拦截，agent 循环停下，提示换窗。默认路径零静默有损 compaction。
+- **Compaction guard（一次性回退阀门）**：每次容量切换（tier 1 与 tier 2）都武装 guard：取消切换后第一次 pi 自动 compaction 并回退大窗口模型。手动 `/compact` 恒放行（用户意图优先）。cancel 决策在所有路径恒成立；回退失败诚实报告（`ROLLBACK FAILED` + 原因），不吞。
+- **Stage 级手动 override**：internal model switch 标志区分扩展自身 `setModel` 与用户 `model_select` 事件；stage 中手动 `/model` 记录锁，hook 遵守到下个 stage 边界恢复 `modelStrategy`。手动切到装不下当前上下文的模型只给 advisory 警告，从不阻塞。
+- **Handoff 校验加固**（`tools/context-handoff.ts`）：路由时记录 stage 开始时间（新鲜度基线）；tier 2 裁剪前验证存在性、新鲜度、stage 迁移一致性与完整性四维。跨 session 续跑无会话内源 stage 路由的，确定性落入 tier 3（不裁剪过期 handoff）。
+- **tsc CI 门禁**：`typecheck` script + `typescript` devDependency + `.github/workflows/test.yml` 在 `bun test` 前加 `bun run typecheck`——类型错误拦在 CI，不只靠审查。
+- **GLOSSARY.md 入库根目录**：stage-routing 术语集（Stage / Stage routing / Capacity check / Tiered fallback / Deterministic prune / Compaction guard / Manual override / Internal model switch / Handoff / Carrier form，加披露隔离一对 Public stream / Internal mirror）成为规范词汇，延续 0.44.0 惯例。
+- **文档**：README/README_CN 路由段与 `skills/references/pipeline-config.md` 记录三层流程、override 语义与 `contextWindow` 声明要求。
+
+已知限制（跟踪中，本次不扩面）：
+
+1. Compaction guard live 触发依赖 pi 内部阈值调度——扩展侧无法确定性强制。
+2. Terminate 进程级确定性无法仅从会话文件证明。
+3. 01/02/04 履约率有单测覆盖但未 live 验证（03-work/05-learn 已验证）。
+
 ### 0.45.0 — ECC rules/ 同步第二轮（窗口 2026-08-29 → 2026-12-10）
 
 来源：[affaan-m/ECC](https://github.com/affaan-m/ECC)（本包 `rules/` 树的源头），21 个 commit 筛出 5 处内容改进，覆盖 4 个 common 规则文件；拒绝项记录于 `docs/out-of-scope/2026-12-12-ecc-upstream-rules-sync.md`。审查第一轮发现其中两处改进的目标文件本身就是宿主专属文件——下方 BREAKING 覆盖之，原两条按中间态重写而非按中间态发布。
