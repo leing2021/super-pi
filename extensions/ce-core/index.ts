@@ -16,7 +16,19 @@ import { createContextHandoffTool } from "./tools/context-handoff"
 import { filterBashOutput } from "./tools/bash-output-filter"
 import { filterReadOutput } from "./tools/read-output-filter"
 import { COMPACTION_FOCUS_INSTRUCTIONS } from "./tools/compaction-optimizer"
-import { applyStageStrategies, looksLikeFileCarrier, parseStageSkillName, parseStageSkillPath } from "./utils/stage-routing"
+import {
+  applyStageStrategies,
+  armPendingPruneTransition,
+  buildFallbackBlockPayload,
+  clearPendingStageRouting,
+  getPendingStageRouting,
+  handleModelSelectEvent,
+  looksLikeFileCarrier,
+  notifyRouting,
+  parseStageSkillName,
+  parseStageSkillPath,
+} from "./utils/stage-routing"
+import { registerPruneHandlers } from "./utils/context-pruning"
 
 /**
  * Module-level promise chain that serializes interactive `ask_user_question`
@@ -273,6 +285,12 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
     }
 
     await applyStageStrategies(pi, ctx, stageKey)
+    await armPendingPruneTransition(ctx)
+    const inputPending = getPendingStageRouting()
+    if (inputPending?.kind === "fallback") {
+      clearPendingStageRouting()
+      notifyRouting(ctx, inputPending.stageKey, buildFallbackBlockPayload(inputPending).reason, "warning")
+    }
 
     return { action: "continue" as const }
   })
@@ -294,8 +312,25 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
       return undefined
     }
     await applyStageStrategies(pi, ctx, stageKey)
+    await armPendingPruneTransition(ctx)
+    const pending = getPendingStageRouting()
+    if (pending?.kind === "fallback") {
+      clearPendingStageRouting()
+      const payload = buildFallbackBlockPayload(pending)
+      notifyRouting(ctx, pending.stageKey, payload.reason, "warning")
+      return payload
+    }
     return undefined
   })
+
+  // Manual model selection protocol: user intent beats modelStrategy for
+  // the current stage; the next stage restores automatic routing.
+  pi.on("model_select", async (event, ctx) => {
+    handleModelSelectEvent(ctx, event)
+    return undefined
+  })
+
+  registerPruneHandlers(pi)
 
   const artifactHelper = createArtifactHelperTool()
   const askUserQuestion = createAskUserQuestionTool()
@@ -586,8 +621,13 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const injectedUsage = params.contextUsage
         ?? (typeof ctx?.getContextUsage === "function" ? ctx.getContextUsage() : undefined)
+      const injectedSessionId = ctx?.sessionManager
+        && typeof ctx.sessionManager.getSessionId === "function"
+        ? ctx.sessionManager.getSessionId()
+        : undefined
       const result = await contextHandoff.execute({
         operation: params.operation,
+        sessionId: injectedSessionId,
         repoRoot: params.repoRoot,
         currentStage: params.currentStage,
         nextStage: params.nextStage,

@@ -50,6 +50,8 @@ export interface ContextHandoffValidationProbes {
 export interface ContextHandoffInput {
   operation: "save" | "load" | "latest" | "status" | "validate"
   repoRoot: string
+  /** Owning pi session id; injected by the ce-core wrapper (not model-facing). */
+  sessionId?: string
   currentStage?: string
   nextStage?: string
   contextHealth?: ContextHealth
@@ -69,6 +71,7 @@ export interface ContextHandoffInput {
 }
 
 export interface ContextStateEntry {
+  sessionId?: string
   currentStage: string
   nextStage?: string
   contextHealth: ContextHealth
@@ -268,6 +271,7 @@ function normalizeStateEntry(raw: unknown): ContextStateEntry | null {
   const activeFiles = toStringArray(state.activeFiles)
 
   return {
+    sessionId: typeof state.sessionId === "string" ? state.sessionId : undefined,
     currentStage: typeof state.currentStage === "string" ? state.currentStage : "unknown",
     nextStage: typeof state.nextStage === "string" ? state.nextStage : undefined,
     contextHealth: isContextHealth(state.contextHealth) ? state.contextHealth : "watch",
@@ -313,7 +317,7 @@ function isStringRecord(value: unknown): value is Record<string, string | undefi
   return Object.values(value).every(item => item === undefined || typeof item === "string")
 }
 
-async function readState(repoRoot: string): Promise<ContextStateEntry | null> {
+export async function readState(repoRoot: string): Promise<ContextStateEntry | null> {
   const filePath = stateFilePath(repoRoot)
   if (!existsSync(filePath)) return null
 
@@ -329,6 +333,117 @@ async function writeState(repoRoot: string, state: ContextStateEntry): Promise<v
   const filePath = stateFilePath(repoRoot)
   await mkdir(path.dirname(filePath), { recursive: true })
   await writeFile(filePath, JSON.stringify(state, null, 2), "utf8")
+}
+
+export interface PruneStageTransition {
+  fromStage: string
+  toStage: string
+  /** Stage start time (ISO 8601). Freshness baseline for the handoff. */
+  boundaryTimestamp: string
+  /** Owning session id of the pruning workflow; undefined means unverifiable. */
+  expectedSessionId?: string
+}
+
+export interface PruneHandoffValidation {
+  pass: boolean
+  reason: string
+  checks: Array<{ name: string, passed: boolean, reason: string }>
+}
+
+function pruneCheck(name: string, passed: boolean, reason: string): { name: string, passed: boolean, reason: string } {
+  return { name, passed, reason }
+}
+
+/**
+ * Deterministic four-dimension validation before context pruning:
+ * existence (state + markdown), freshness (against the source stage start),
+ * consistency (workflow ownership via session id plus stage-transition
+ * match; a handoff from a different concurrent workflow or one whose
+ * ownership cannot be confirmed fails validation -- never prune on it),
+ * integrity (recall, continuation, and artifact evidence --
+ * the handoff becomes the sole context carrier after pruning, so artifact
+ * evidence is required here, stricter than the tool-level `validate`).
+ */
+export async function validateHandoffForPruning(
+  repoRoot: string,
+  transition: PruneStageTransition,
+): Promise<PruneHandoffValidation> {
+  const checks: PruneHandoffValidation["checks"] = []
+
+  const state = await readState(repoRoot)
+  const hasState = state !== null
+  checks.push(pruneCheck("state_exists", hasState, hasState ? "Found context-state.json" : "No context-state.json found"))
+
+  let markdown = ""
+  let markdownResolvedFromState = false
+  if (state?.latestHandoffPath) {
+    const absolutePath = resolveRepoPath(repoRoot, state.latestHandoffPath)
+    if (existsSync(absolutePath)) {
+      markdown = await readFile(absolutePath, "utf8")
+      markdownResolvedFromState = markdown.trim().length > 0
+    }
+  }
+  checks.push(pruneCheck(
+    "handoff_exists",
+    markdownResolvedFromState,
+    markdownResolvedFromState ? `Found handoff markdown at ${state?.latestHandoffPath}` : "No handoff markdown resolvable from state",
+  ))
+
+  const updatedAtMs = Date.parse(state?.updatedAt ?? "")
+  const boundaryMs = Date.parse(transition.boundaryTimestamp)
+  const fresh = Number.isFinite(updatedAtMs) && Number.isFinite(boundaryMs) && updatedAtMs >= boundaryMs
+  checks.push(pruneCheck(
+    "freshness",
+    fresh,
+    fresh ? `State updated at ${state?.updatedAt} is at or after the stage boundary` : "State is not at or after the stage boundary",
+  ))
+
+  const workflowMatch = hasState
+    && typeof state?.sessionId === "string"
+    && state.sessionId.length > 0
+    && state.sessionId === transition.expectedSessionId
+  checks.push(pruneCheck(
+    "workflow_ownership",
+    workflowMatch,
+    workflowMatch
+      ? "State belongs to the requesting workflow session"
+      : "State does not belong to the requesting workflow session (no or different session id)",
+  ))
+
+  const stageMatch = hasState
+    && state?.currentStage === transition.fromStage
+    && state?.nextStage === transition.toStage
+  checks.push(pruneCheck(
+    "stage_transition_match",
+    stageMatch,
+    stageMatch
+      ? `State matches transition ${transition.fromStage} -> ${transition.toStage}`
+      : `State stages (${state?.currentStage} -> ${state?.nextStage ?? "unknown"}) do not match transition ${transition.fromStage} -> ${transition.toStage}`,
+  ))
+
+  const hasCurrentTruth = hasState && hasMeaningfulArray(state?.currentTruth ?? [])
+  const hasCurrentTask = markdownResolvedFromState && sectionHasMeaningfulContent(markdown, "Current Task")
+  const recallPass = hasCurrentTruth || hasCurrentTask
+  const hasNextStage = hasState && isMeaningfulStage(state?.nextStage)
+  const hasNextMinimalStep = markdownResolvedFromState && sectionHasMeaningfulContent(markdown, "Next Minimal Step")
+  const continuationPass = hasNextStage || hasNextMinimalStep
+  const artifactPass = hasState && (hasMeaningfulArray(state?.activeFiles ?? []) || hasMeaningfulRecord(state?.artifacts ?? {}))
+  const integrityPass = recallPass && continuationPass && artifactPass
+  checks.push(pruneCheck(
+    "integrity",
+    integrityPass,
+    integrityPass
+      ? "Recall, continuation, and artifact evidence present"
+      : "Handoff lacks recall/continuation/artifact evidence "
+        + `(recall=${recallPass}, continuation=${continuationPass}, artifact=${artifactPass})`,
+  ))
+
+  const firstFailure = checks.find(check => !check.passed)
+  return {
+    pass: firstFailure === undefined,
+    reason: firstFailure?.reason ?? "all pruning validation checks passed",
+    checks,
+  }
 }
 
 export function createContextHandoffTool() {
@@ -401,6 +516,7 @@ async function save(input: ContextHandoffInput): Promise<ContextHandoffResult> {
   await writeFile(datedPath, handoffMarkdown, "utf8")
 
   const state: ContextStateEntry = {
+    sessionId: input.sessionId,
     currentStage,
     nextStage,
     contextHealth,

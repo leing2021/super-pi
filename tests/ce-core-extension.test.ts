@@ -1547,9 +1547,10 @@ describe("ce-core extension runtime registration", () => {
         model: { provider: "anthropic", id: "claude-sonnet-4-20250514" },
         modelRegistry: {
           find(provider: string, id: string) {
-            return { provider, id }
+            return { provider, id, contextWindow: 200_000 }
           },
         },
+        getContextUsage: () => ({ tokens: 1_000, contextWindow: 200_000, percent: 0.5 }),
         ui: {
           notify(message: string, level?: string) {
             notifications.push({ message, level })
@@ -1612,9 +1613,10 @@ describe("ce-core extension runtime registration", () => {
         model: { provider: "anthropic", id: "claude-sonnet-4-20250514" },
         modelRegistry: {
           find(provider: string, id: string) {
-            return { provider, id }
+            return { provider, id, contextWindow: 200_000 }
           },
         },
+        getContextUsage: () => ({ tokens: 1_000, contextWindow: 200_000, percent: 0.5 }),
         ui: {
           notify() {
             // no-op
@@ -1677,9 +1679,10 @@ describe("ce-core extension runtime registration", () => {
         model: { provider: "anthropic", id: "claude-sonnet-4-20250514" },
         modelRegistry: {
           find(provider: string, id: string) {
-            return { provider, id }
+            return { provider, id, contextWindow: 200_000 }
           },
         },
+        getContextUsage: () => ({ tokens: 1_000, contextWindow: 200_000, percent: 0.5 }),
         ui: {
           notify() {
             // no-op
@@ -1697,9 +1700,10 @@ describe("ce-core extension runtime registration", () => {
         model: { provider: "anthropic", id: "claude-haiku-4-20250414" },
         modelRegistry: {
           find(provider: string, id: string) {
-            return { provider, id }
+            return { provider, id, contextWindow: 200_000 }
           },
         },
+        getContextUsage: () => ({ tokens: 1_000, contextWindow: 200_000, percent: 0.5 }),
         ui: {
           notify() {
             // no-op
@@ -1761,9 +1765,10 @@ describe("ce-core extension runtime registration", () => {
       model: { provider: "anthropic", id: "claude-haiku-4-20250414" },
       modelRegistry: {
         find(provider: string, id: string) {
-          return { provider, id }
+          return { provider, id, contextWindow: 200_000 }
         },
       },
+      getContextUsage: () => ({ tokens: 1_000, contextWindow: 200_000, percent: 0.5 }),
       ui: {
         notify() {
           // no-op
@@ -1845,9 +1850,10 @@ describe("ce-core extension runtime registration", () => {
       model: { provider: "anthropic", id: "claude-haiku-4-20250414" },
       modelRegistry: {
         find(provider: string, id: string) {
-          return { provider, id }
+          return { provider, id, contextWindow: 200_000 }
         },
       },
+      getContextUsage: () => ({ tokens: 1_000, contextWindow: 200_000, percent: 0.5 }),
       ui: {
         notify() {
           // no-op
@@ -1927,9 +1933,10 @@ describe("ce-core extension runtime registration", () => {
         model: { provider: "anthropic", id: "claude-sonnet-4-20250514" },
         modelRegistry: {
           find(provider: string, id: string) {
-            return { provider, id }
+            return { provider, id, contextWindow: 200_000 }
           },
         },
+        getContextUsage: () => ({ tokens: 1_000, contextWindow: 200_000, percent: 0.5 }),
         ui: {
           notify(message: string, level?: string) {
             notifications.push({ message, level })
@@ -1982,7 +1989,7 @@ describe("ce-core extension runtime registration", () => {
         hasUI: true,
         mode: "tui",
         model: { provider: "anthropic", id: "claude-sonnet-4-20250514" },
-        modelRegistry: { find(provider: string, id: string) { return { provider, id } } },
+        modelRegistry: { find(provider: string, id: string) { return { provider, id, contextWindow: 200_000 } } }, getContextUsage: () => ({ tokens: 1_000, contextWindow: 200_000, percent: 0.5 }),
         ui: { notify(message: string, level?: string) { notifications.push({ message, level }) } },
       },
     )
@@ -2031,7 +2038,7 @@ describe("ce-core extension runtime registration", () => {
         hasUI: true,
         mode: "tui",
         model: { provider: "anthropic", id: "claude-sonnet-4-20250514" },
-        modelRegistry: { find(provider: string, id: string) { return { provider, id } } },
+        modelRegistry: { find(provider: string, id: string) { return { provider, id, contextWindow: 200_000 } } }, getContextUsage: () => ({ tokens: 1_000, contextWindow: 200_000, percent: 0.5 }),
         ui: { notify(message: string, level?: string) { notifications.push({ message, level }) } },
       },
     )
@@ -2098,7 +2105,7 @@ describe("ce-core extension runtime registration", () => {
           hasUI: true,
           mode: "tui",
           model: { provider: "anthropic", id: "claude-sonnet-4-20250514" },
-          modelRegistry: { find(provider: string, id: string) { return { provider, id } } },
+          modelRegistry: { find(provider: string, id: string) { return { provider, id, contextWindow: 200_000 } } }, getContextUsage: () => ({ tokens: 1_000, contextWindow: 200_000, percent: 0.5 }),
           ui: { notify() {} },
         },
       )
@@ -2168,7 +2175,7 @@ describe("ce-core extension runtime registration", () => {
 
     const result = await inputHandlers[0](
       { text: "/skill:02-plan docs/plans/demo.md", source: "interactive", streamingBehavior: "followUp" },
-      { cwd: repoRoot, hasUI: true, mode: "tui", model: { provider: "anthropic", id: "sonnet" }, modelRegistry: { find: (p: string, i: string) => ({ provider: p, id: i }) }, ui: { notify() {} } },
+      { cwd: repoRoot, hasUI: true, mode: "tui", model: { provider: "anthropic", id: "sonnet" }, modelRegistry: { find: (p: string, i: string) => ({ provider: p, id: i, contextWindow: 200_000 }) }, getContextUsage: () => ({ tokens: 1_000, contextWindow: 200_000, percent: 0.5 }), ui: { notify() {} } },
     )
 
     expect(result).toEqual({ action: "continue" })
@@ -2768,13 +2775,12 @@ describe("compaction hooks", () => {
     expect(COMPACTION_FOCUS_INSTRUCTIONS).toContain("reason")
   })
 
-  test("does not register a session_before_compact handler (no prompt-only injection possible)", () => {
-    // pi's SessionBeforeCompactResult only accepts `cancel` or a full
-    // `compaction` replacement — there is no prompt-only injection field.
-    // Registering a no-op handler would add emit() overhead on every
-    // compaction with zero benefit, so super-pi deliberately omits it.
+  test("registers session_before_compact as the post-prune compaction guard", () => {
+    // Supersedes the earlier "deliberately omitted" rationale: the guard
+    // cancels the first automatic compaction after a prune switch, rolls
+    // back to the larger-context model, and clears itself (one-shot).
     const handlers = registerAndGetHandlers()
-    expect(handlers.has("session_before_compact")).toBe(false)
+    expect(handlers.has("session_before_compact")).toBe(true)
   })
 })
 
