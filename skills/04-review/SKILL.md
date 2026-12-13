@@ -39,8 +39,10 @@ Code review is **technical evaluation**, not social performance: **verify before
 
 1. **Read** — complete all findings without reacting
 2. **Verify** — check each against codebase reality
-3. **Evaluate** — is it sound for THIS codebase?
-4. **Act** — fix confirmed issues, push back on incorrect ones
+3. **Triage** — each verified finding gets exactly one verdict — `real` / `false-positive` / `intended` (definitions in [`references/findings-schema.md`](references/findings-schema.md)) —
+   orthogonal to severity and to the fixed / pushed back / deferred status.
+   Do not accept one just because a reviewer wrote it down, or reject one just because fixing it costs work
+4. **Act** — fix `real` findings; carry every `false-positive` / `intended` verdict with its reason into the incremental re-review (Fix loop step 3)
 5. **Test** — verify each fix individually, no regressions
 6. **Close** — when findings are resolved and tests green, flip the reviewed plan's Status header to `done` and move it to `docs/plans/archive/` (skip if no plan artifact)
 
@@ -80,7 +82,7 @@ The spawned reviewer produces findings; the main session (author side) owns ever
 
 1. After findings arrive, fix confirmed P0/P1 issues in the main session (subsumes the autofix loop in Core rule 10); verify each fix; run tests
 2. Re-review trigger — iff findings contain a P0, or a previous P1 now has a fix diff awaiting verification. Pure P2 findings never re-enter the loop: record them in the handoff instead
-3. Re-review is incremental: call `isolated_review` again with `incrementalPreviousFindingsPath` = previous round's artifact. The fresh reviewer verifies only the fix diff against those findings — not the whole codebase
+3. Re-review is incremental: call `isolated_review` again with `incrementalPreviousFindingsPath` = previous round's artifact. The fresh reviewer verifies only the fix diff against those findings — not the whole codebase. Feed it the triage decisions: every `false-positive` / `intended` verdict from the previous round (with reasons) is already decided — it must not re-report a decided finding unless it has new concrete evidence
 4. The cap of 2 rounds is a ceiling, not a quota: any round that returns all-green (no P0, no P1 fix awaiting verification) ends the loop immediately
 5. 2 rounds exhausted with P0/P1 remaining: stop-the-line — hand the user the latest findings artifact plus the full findings chain (paths of every round) as the decision basis. Do not proceed to 05-learn
 6. All-green: immediately read `../05-learn/SKILL.md` and execute it in this session — do not wait for user instruction

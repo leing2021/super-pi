@@ -131,7 +131,7 @@ Before declaring a stage complete, verify every item. A failed item means not do
 1. **Rules loaded and listed** — for stages whose workflow includes a rules-loading step (02-plan, 03-work, 04-review), session output contains a `Rules loaded:` manifest (language + rule files). If missing, load the rules now before finishing.
 2. **All workflow steps executed** — every numbered step in the stage's SKILL.md ran, or was explicitly skipped with a stated reason.
 3. **Artifacts saved** — plan / checkpoint / findings / handoff written to their artifact paths.
-4. **Verification evidence recorded** — exact command plus result in output, not a claim of success.
+4. **Verification evidence recorded** — exact command plus result in output, not a claim of success. Material items that stayed unverified are declared as `not checked` (tagged `PARTIAL`/`BLOCKED`) instead of being covered by the green-test signal; omit when none
 5. **Pipeline Status + Context Status blocks output** — both present, real values, no placeholders.
 6. **Stage chaining honored** — next stage executed in-session (read its SKILL.md) or a valve stop recorded; the chain terminates at 05-learn with a final pipeline summary.
 

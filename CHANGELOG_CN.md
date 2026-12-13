@@ -1,5 +1,15 @@
 # 更新日志
 
+### 0.47.0 — ponytail v5.4.0 吸收：边界值探测、裁决三分法、not-checked 声明（窗口 ebd8654c → 5cc6136）
+
+来源：[DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) v5.4.0（23 commits / 65 files），按 upstream-sync 流程扫描；用户裁决方案 A+（2026-12-13）：`/ponytail-task-to-pr` skill 本体拒绝（子结构已由 07-worktree / 03-work / 04-review isolated+incremental+2 轮 cap+stop-the-line 承载；PR 发布端与 tracker 连接器先例 0.28.0/0.44.0 拒），吸收三项可独立移植的方法论；21 项 band/hooks/config/Windows platform 修复整类拒（0.45.x 先例）。完整留痕见 `docs/out-of-scope/2026-12-13-ponytail-5.4.0-absorption.md`。
+
+- **Review 边界值探测**（`rules/common/code-review.md`，源 ponytail #1634）：变更触及 limit（页大小、超时、重试上限、数组边界、缓存 TTL）时，探测紧邻下值、等值、紧邻上值三点，并对照代码声明的规则（其遵循的 spec 或不变量）验证每个结果——不局限于 ticket 示例，也绝不照抄实现自身计算作为预期值。
+- **裁决三分法**（`skills/04-review/SKILL.md` Handling findings + Fix loop、`references/findings-schema.md`，源 ponytail #1633 §4c）：每个已验证 finding 恰得一个裁决——`real`（真实缺陷，修复）/ `false-positive`（误报，必须用代码中的具体反例驳斥）/ `intended`（有意设计，必须引用依据来源：ticket、plan、repo 文档、早期 review 轮）——与 severity 及 fixed / pushed back / deferred 验证状态正交，不替换现有机制。不因 reviewer 写下就盲从，不因修复成本高就拒绝。已裁决项（含理由）传递至增量复审，无新具体证据不得重复提出；schema 新增 optional `verdict` 字段。
+- **Not-checked 声明**（`skills/04-review/references/findings-schema.md` review summary + `skills/references/pipeline-config.md` completion checklist，重开 2026-10-10 扫描延期项 E）：review 与 stage 完成时必须声明未能验证的重要事项，逐项标注 `PARTIAL`（间接或不完整证据）或 `BLOCKED`（无法获得证据）；该字段存在时，全绿测试不得被当作完整验收。一切重要事项均已验证则省略——不强制每次回复固定尾注。重开依据：0.46.0 周期出现「全绿被误读为完整验收」（全绿后 live 运行发现三缺陷；修复后仍余三项 PARTIAL）。
+- 新增 skill-contract 锚测试守护（先 RED 后 GREEN；突变验证：删除被守护内容 → 锚失效）；行为验证在本周期自身的 isolated review 中进行，其 findings artifact 必须实际使用 `verdict` 与 `not checked`。
+- **上游跟踪元数据**：README/README_CN 致谢表补齐 ponytail 三项新吸收；upstream-sync skill 新增分上游基线速查表（真源仓库、窗口基线、结构性拒绝先例）与 L1 artifact / L2 methodology 两级判定协议，未来轮次按方法论粒度跟踪 ponytail（及全部 acknowledged 上游），不再盲目整拒。
+
 ### 0.46.0 — 容量感知三层模型路由（窗口 2026-12-13）
 
 Stage routing 在每次切换前先检查上下文容量。验证：389 单测（tsc 0 错误）+ 四轮 live 链路 + 实机 TUI A/B 验收，覆盖降级提示可见性、ask_user_question 选择器交互、03-work TDD 链路与 03-work/05-learn 的 handoff 履约。

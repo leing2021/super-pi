@@ -27,6 +27,13 @@ Optional fields:
 - `related plan unit` — which implementation unit this relates to
 - `related learning` — link to a `docs/solutions/` artifact
 - `reviewer` — which reviewer persona flagged this
+- `verdict` — the triage decision: `real` (genuine defect, gets fixed),
+  `false-positive` (refuted with a concrete case from the code), or
+  `intended` (deliberate design decision, cites its source). Orthogonal to
+  `severity` and to the fixed / pushed back / deferred verification status;
+  populated during the main session's Handling-findings triage and carried
+  into incremental re-review so decided findings are not re-reported without
+  new concrete evidence
 - `autofixable` — whether this finding can be automatically fixed
 - `autofix applied` — whether the autofix was applied
 - `autofix summary` — description of what was changed
@@ -38,3 +45,7 @@ End every review with a summary that includes:
 - `rules applied` — language + rule files actually loaded for this review (mirror of the `Rules loaded:` manifest)
 - findings count by severity: `high / moderate / low`
 - verification status of confirmed findings (fixed / pushed back / deferred)
+- `not checked` — material claims this round could not verify, each tagged
+  `PARTIAL` (indirect or incomplete evidence) or `BLOCKED` (no evidence
+  obtainable). Omit the field when everything material is verified; when it
+  exists, never present all-green tests as full acceptance

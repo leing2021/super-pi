@@ -113,6 +113,11 @@ Use these agents for code review:
 
 - Symptom-level bug fix - check the function's other callers; a guard in the
   shared function beats a guard repeated in each caller
+- Off-by-one at limits - when the change touches a limit (page size, timeout,
+  retry cap, array bound, cache TTL), probe the value just below, at, and just above it, and check each result against the rule the code declares (the
+  spec or invariant it follows) - not only against the ticket's examples,
+  and never by recomputing the implementation's own arithmetic for the
+  expected value
 - Large functions (>50 lines) - split into smaller
 - Large files (over the 800-line soft ceiling) - extract modules, or document the deliberate exception
 - Deep nesting (>4 levels) - use early returns
