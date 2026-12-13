@@ -29,6 +29,6 @@ Use `ask_user_question` to confirm each premise. **One question at a time** — 
 
 ## Interview discipline
 
-- **Distinguish facts from decisions.** If a *fact* can be found by exploring the environment (filesystem, existing code, tools, docs), look it up rather than asking. The *decisions* are the user's — put each one to them and wait.
+- **Distinguish facts from decisions.** If a *fact* can be found by exploring the environment (filesystem, existing code, tools, docs), look it up rather than asking. The *decisions* are the user's — put each one to them and wait. Discovery is done only when every fact has been looked up — never park an unchecked fact in a "not verified" list and call the session complete.
 - **Walk the decision tree one branch at a time**, resolving dependencies between decisions one by one. For each question, provide your recommended answer so the user can confirm or correct efficiently.
 - **Do not act** until you and the user reach a shared understanding of all premises.

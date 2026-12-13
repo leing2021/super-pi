@@ -34,7 +34,7 @@ Optional fields:
   populated during the main session's Handling-findings triage and carried
   into incremental re-review so decided findings are not re-reported without
   new concrete evidence
-- `autofixable` — whether this finding can be automatically fixed
+- `autofixable` — whether this finding can be automatically fixed; a fix that would loosen a security or safety check the reviewed change itself adds or tightens is never autofixable — a person decides that (carried to the user with the finding, per the Fix loop guard-loosening rule)
 - `autofix applied` — whether the autofix was applied
 - `autofix summary` — description of what was changed
 

@@ -80,7 +80,7 @@ If B or C: read `references/qa-test-mode.md` and execute. After QA: include find
 
 The spawned reviewer produces findings; the main session (author side) owns every fix:
 
-1. After findings arrive, fix confirmed P0/P1 issues in the main session (subsumes the autofix loop in Core rule 10); verify each fix; run tests
+1. After findings arrive, fix confirmed P0/P1 issues in the main session (subsumes the autofix loop in Core rule 10); verify each fix; run tests. **Guard-loosening is not a fix**: a change that would loosen a security or safety check the reviewed change itself adds or tightens — deleting an assertion to make a test pass, relaxing a guard the diff introduced — is a person's decision, not the agent's; hand it to the user with the finding instead of applying it (stop-the-line semantics)
 2. Re-review trigger — iff findings contain a P0, or a previous P1 now has a fix diff awaiting verification. Pure P2 findings never re-enter the loop: record them in the handoff instead
 3. Re-review is incremental: call `isolated_review` again with `incrementalPreviousFindingsPath` = previous round's artifact. The fresh reviewer verifies only the fix diff against those findings — not the whole codebase. Feed it the triage decisions: every `false-positive` / `intended` verdict from the previous round (with reasons) is already decided — it must not re-report a decided finding unless it has new concrete evidence
 4. The cap of 2 rounds is a ceiling, not a quota: any round that returns all-green (no P0, no P1 fix awaiting verification) ends the loop immediately

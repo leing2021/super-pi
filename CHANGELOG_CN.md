@@ -1,5 +1,14 @@
 # 更新日志
 
+### 0.48.0 — 上游吸收：guard 削弱裁决路由 + facts 完成判据（compound #2137 / mattpocock #1574）
+
+来源：[EveryInc/compound-engineering-plugin](https://github.com/EveryInc/compound-engineering-plugin)（窗口 ee3695a24a → b1c12a3758，39 commits）+ [mattpocock/skills](https://github.com/mattpocock/skills) #1574（窗口内 L2 回收——2026-12-09 提交于 0.44.0 窗口内，被 pre-L2 的 grilling 整体拒掩埋；2026-12-13 形式化的 L2 协议将其回收）。用户裁决 2026-12-13：吸收 2、缓议 2（带 re-open 条件）、六个未扫大窗 commit-subject 级判定（完整 diff 扫描归下轮 minor——PARTIAL）。完整留痕见 `docs/out-of-scope/2026-12-13-upstream-absorption-guard-loosening-facts-completion.md`。
+
+- **Guard 削弱不是修复**（`skills/04-review/SKILL.md` Fix loop + `references/findings-schema.md` autofixable 定义，源 compound #2137）：会削弱本次变更新增或收紧的安全/防护检查的修复（删断言让测试变绿、放松 diff 引入的 guard）永不 autofix，也永不由 agent 应用——削弱 diff 引入的 guard 是人的决策，随 finding 交用户（stop-the-line 语义）。外部证据：compound issue #2133——一次完整 `ce-code-review` 运行把此类修复标为 `gated_auto`；上游 eval 短探针曾掩盖该缺陷频率（探针预写好 finding+fix 喱给 agent，8/8 答 `manual`——是 masking 伪象，非误路由率）。
+- **Facts 完成判据**（`skills/01-brainstorm/references/premise-challenge.md` interview discipline，源 mattpocock #1574）：发现阶段只有当每条事实都已查证才算完成——不得把未查事实停进「not verified」清单收尾。与 0.47.0 not-checked 声明构成同一失败家族的 brainstorm 侧补口：同一失败家族，管道另一端。
+- **上游跟踪元数据**：README/README_CN 致谢行补齐（compound：guard 削弱路由；mattpocock：facts 完成判据）；upstream-sync 基线表新增 compound 行，mattpocock 基线推进到 `7dd7987c1`（2026-12-13）；本轮留痕携带九仓扫描基线（下轮起点）与发现盲区（无新上游发现步骤——下轮可一次性探查 fold 进扫描，零用户操作）。
+- 契约锚测试守护（先 RED 后 GREEN；突变验证：删除被守护的 Fix-loop 规则 → 锚失效）；全量测试 + `tsc --noEmit` 干净。
+
 ### 0.47.0 — ponytail v5.4.0 吸收：边界值探测、裁决三分法、not-checked 声明（窗口 ebd8654c → 5cc6136）
 
 来源：[DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) v5.4.0（23 commits / 65 files），按 upstream-sync 流程扫描；用户裁决方案 A+（2026-12-13）：`/ponytail-task-to-pr` skill 本体拒绝（子结构已由 07-worktree / 03-work / 04-review isolated+incremental+2 轮 cap+stop-the-line 承载；PR 发布端与 tracker 连接器先例 0.28.0/0.44.0 拒），吸收三项可独立移植的方法论；21 项 band/hooks/config/Windows platform 修复整类拒（0.45.x 先例）。完整留痕见 `docs/out-of-scope/2026-12-13-ponytail-5.4.0-absorption.md`。

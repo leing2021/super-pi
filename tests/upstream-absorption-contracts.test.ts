@@ -220,4 +220,37 @@ describe("upstream absorption contracts", () => {
     )
     expect(pipeline).toContain("declared as `not checked`")
   })
+
+  test("compound #2137 + mattpocock #1574 absorption: guard-loosening routing, facts-completion criterion", () => {
+    // ① Guard-loosening is not a fix — Fix loop step 1 (from compound 61e85090f / #2137:
+    // a fix that would loosen a security or safety check the reviewed change itself
+    // adds or tightens is a person's decision, never agent-applied)
+    const review = readFileSync(
+      path.join(repoRoot, "skills", "04-review", "SKILL.md"),
+      "utf8",
+    )
+    expect(review).toContain("Guard-loosening is not a fix")
+    expect(review).toContain(
+      "loosen a security or safety check the reviewed change itself adds or tightens",
+    )
+    expect(review).toContain("a person's decision")
+
+    // ② Reviewer-side marking: autofixable is never true for guard-loosening fixes
+    const schema = readFileSync(
+      path.join(repoRoot, "skills", "04-review", "references", "findings-schema.md"),
+      "utf8",
+    )
+    expect(schema).toContain("never autofixable")
+    expect(schema).toContain("a person decides that")
+
+    // ③ Facts-completion criterion in brainstorm interview discipline (mattpocock
+    // 1fffdf0c5 / #1574: discovery ends only when every fact is looked up — no
+    // parking unchecked facts in a "not verified" list)
+    const premise = readFileSync(
+      path.join(repoRoot, "skills", "01-brainstorm", "references", "premise-challenge.md"),
+      "utf8",
+    )
+    expect(premise).toContain("every fact has been looked up")
+    expect(premise).toContain("park an unchecked fact")
+  })
 })
