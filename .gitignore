@@ -11,5 +11,8 @@ bun.lock
 # Intentionally public assets live in public/.
 docs/
 
+# GLOSSARY.md is a local vocabulary artifact, kept out of the public tree.
+GLOSSARY.md
+
 # temp reports
 *.html

@@ -9,7 +9,6 @@ Stage routing 在每次切换前先检查上下文容量。验证：389 单测�
 - **Stage 级手动 override**：internal model switch 标志区分扩展自身 `setModel` 与用户 `model_select` 事件；stage 中手动 `/model` 记录锁，hook 遵守到下个 stage 边界恢复 `modelStrategy`。手动切到装不下当前上下文的模型只给 advisory 警告，从不阻塞。
 - **Handoff 校验加固**（`tools/context-handoff.ts`）：路由时记录 stage 开始时间（新鲜度基线）；tier 2 裁剪前验证存在性、新鲜度、stage 迁移一致性与完整性四维。跨 session 续跑无会话内源 stage 路由的，确定性落入 tier 3（不裁剪过期 handoff）。
 - **tsc CI 门禁**：`typecheck` script + `typescript` devDependency + `.github/workflows/test.yml` 在 `bun test` 前加 `bun run typecheck`——类型错误拦在 CI，不只靠审查。
-- **GLOSSARY.md 入库根目录**：stage-routing 术语集（Stage / Stage routing / Capacity check / Tiered fallback / Deterministic prune / Compaction guard / Manual override / Internal model switch / Handoff / Carrier form，加披露隔离一对 Public stream / Internal mirror）成为规范词汇，延续 0.44.0 惯例。
 - **文档**：README/README_CN 路由段与 `skills/references/pipeline-config.md` 记录三层流程、override 语义与 `contextWindow` 声明要求。
 
 已知限制（跟踪中，本次不扩面）：
