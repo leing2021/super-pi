@@ -50,7 +50,7 @@ Before marking code complete:
 - [ ] No hardcoded secrets or credentials
 - [ ] No console.log or debug statements
 - [ ] Tests exist for new functionality
-- [ ] Test coverage meets 80% minimum
+- [ ] New verifiable behavior has tests; coverage treated as signal (see testing.md)
 
 ## Security Review Triggers
 
@@ -93,7 +93,7 @@ Use these agents for code review:
 2. Check security checklist first
 3. Review code quality checklist
 4. Run relevant tests
-5. Verify coverage >= 80%
+5. Verify new behavior is tested (behavior-first bar; coverage treated as signal)
 6. Use appropriate agent for detailed review
 ```
 

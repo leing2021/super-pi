@@ -6,7 +6,7 @@ paths:
 # React Native / Expo Testing
 
 > This file extends [common/testing.md](../common/testing.md) with React Native / Expo specific content.
-> Coverage target and TDD workflow are inherited from common/testing.md (80% minimum, RED-GREEN-REFACTOR).
+> TDD workflow is inherited from common/testing.md (behavior-first, RED-GREEN-REFACTOR); coverage is a signal, not the goal.
 
 ## Tooling
 
@@ -49,4 +49,4 @@ test('calls onSelect with the user id when pressed', () => {
 
 ## What to test first
 
-Use the `tdd-guide` agent proactively for new features: write a failing test that captures the behavior, then implement.
+For new features: write a failing test that captures the behavior, then implement.

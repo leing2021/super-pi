@@ -664,13 +664,44 @@ describe("worktree_manager", () => {
       },
     )
 
-    expect(calls[0]).toContain("worktree")
-    expect(calls[0]).toContain("remove")
-    expect(calls[0]).toContain("/tmp/my-repo-feat-add-ci")
-    expect(calls[1]).toContain("branch")
-    expect(calls[1]).toContain("-d")
-    expect(calls[1]).toContain("feat-add-ci")
+    // Status guard runs first, then worktree remove, then branch delete
+    expect(calls[0]).toContain("status")
+    expect(calls[0]).toContain("--porcelain")
+    expect(calls[1]).toContain("worktree")
+    expect(calls[1]).toContain("remove")
+    expect(calls[1]).toContain("/tmp/my-repo-feat-add-ci")
+    expect(calls[2]).toContain("branch")
+    expect(calls[2]).toContain("-d")
+    expect(calls[2]).toContain("feat-add-ci")
     expect(result.cleanedUp).toBe(true)
+  })
+
+  test("cleanup refuses to delete uncommitted files and reports them", async () => {
+    const calls: string[][] = []
+    const tool = createWorktreeManagerTool()
+
+    const result = await tool.execute(
+      {
+        operation: "cleanup",
+        repoRoot: "/tmp/my-repo",
+        branchName: "feat-add-ci",
+        worktreePath: "/tmp/my-repo-feat-add-ci",
+      },
+      async (args: string[]) => {
+        calls.push(args)
+        if (args.includes("status")) {
+          return "?? notes/draft.md\n M src/partial.ts"
+        }
+        return ""
+      },
+    )
+
+    // Never-committed files exist nowhere else: removal must not run
+    expect(result.blocked).toBe(true)
+    expect(result.cleanedUp).toBeUndefined()
+    expect(result.uncommittedFiles).toEqual(["?? notes/draft.md", "M src/partial.ts"])
+    expect(calls.some((args) => args.includes("remove"))).toBe(false)
+    expect(calls.some((args) => args.includes("-d"))).toBe(false)
   })
 
   test("rejects unknown operations", async () => {

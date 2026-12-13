@@ -370,9 +370,13 @@ describe("skill package contracts", () => {
     expect(plan).toContain("../03-work/SKILL.md")
     // 03-work: chains into review in-session
     expect(work).toContain("../04-review/SKILL.md")
-    // 04-review: isolated spawn first, author-side fix loop capped at 2 rounds (ceiling, valve), then chains into learn
+    // 04-review: isolated spawn first, author-side fix loop capped at 3 rounds (ceiling, valve), then chains into learn
     expect(review).toContain("P0/P1")
     expect(review).toContain("ceiling, not a quota")
+    expect(review).toContain("cap of 3 rounds")
+    // No stale round-cap residue anywhere in the review skill (degraded-mode paragraph once kept "ceiling of 2")
+    expect(review).not.toContain("ceiling of 2")
+    expect(review).not.toContain("cap of 2 rounds")
     expect(review).toContain("isolated_review")
     expect(review).toContain("../05-learn/SKILL.md")
     // 05-learn: chain terminus — no further stage loading
@@ -399,6 +403,8 @@ describe("skill package contracts", () => {
     expect(content).toContain("cleanup")
     expect(content).toContain("03-work")
     expect(content.toLowerCase()).toContain("git rev-parse")
+    // Cleanup guard (superpowers v7.1.0): never-committed files exist nowhere else
+    expect(content).toContain("exist nowhere else")
   })
 
   test("05-learn solution-search-strategy defines grep-first retrieval steps", () => {

@@ -253,4 +253,62 @@ describe("upstream absorption contracts", () => {
     expect(premise).toContain("every fact has been looked up")
     expect(premise).toContain("park an unchecked fact")
   })
+
+  test("2026-12-13 absorption: behavior-first test bar, reference-model escape hatch, live-check targeting", () => {
+    // ① gstack 6293b11f (#5015 GST-4864): behavior-first rules replace the
+    // 100%-coverage bootstrap — coverage % is a signal, post-hoc internal
+    // white-box mock choreography is banned
+    const testing = readFileSync(path.join(repoRoot, "rules", "common", "testing.md"), "utf8")
+    expect(testing).toContain("Coverage is a signal, not the goal")
+    expect(testing).not.toContain("Minimum Test Coverage: 80%")
+    expect(testing).toContain("contract-backed local twins")
+    expect(testing).toContain("assert private helper call counts")
+    expect(testing).toContain("browser E2E")
+
+    // ② gstack 890dfcdb (#5363): stateful reference-model escape hatch —
+    // same invariant failing again after a fix stops spot-fixing
+    expect(testing).toContain("reference model")
+    expect(testing).toContain("stop spot-fixing")
+    expect(testing).toContain("conflict + expiry")
+    // ②b debug-discipline escalation: repeat failure class switches strategy
+    const debug = readFileSync(
+      path.join(repoRoot, "skills", "03-work", "references", "debug-discipline.md"),
+      "utf8",
+    )
+    expect(debug).toContain("reference model")
+
+    // ③ compound c8cd09c (#2106): live checks aim at what the automated
+    // tests leave open — a mock marks where coverage stops
+    expect(testing).toContain("a mock marks where coverage stops")
+    expect(testing).toContain("recommended regression test")
+
+    // ④ knock-out bite check (gstack #5235 class): a new test must be
+    // verified to fail when the behavior breaks
+    expect(testing).toContain("confirm the suite goes red")
+
+    // ⑤ Ripple (user ruling Q2): repo review criteria sync to behavior-first
+    const agents = readFileSync(path.join(repoRoot, "AGENTS.md"), "utf8")
+    expect(agents).toContain("可验证行为缺失对应测试")
+    expect(agents).not.toContain("测试覆盖率低于 80%")
+    const codeReview = readFileSync(
+      path.join(repoRoot, "rules", "common", "code-review.md"),
+      "utf8",
+    )
+    expect(codeReview).toContain("coverage treated as signal")
+
+    // ⑥ tdd-guide is an ECC-era agent reference: dangling in super-pi since
+    // the de-Claude pass (full rules/ sweep, mirrors claudeHostGone pattern)
+    const rulesDir = path.join(repoRoot, "rules")
+    const tddGuideHits: string[] = []
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (entry.name.endsWith(".md") && readFileSync(full, "utf8").includes("tdd-guide"))
+          tddGuideHits.push(path.relative(repoRoot, full))
+      }
+    }
+    walk(rulesDir)
+    expect(tddGuideHits).toEqual([])
+  })
 })

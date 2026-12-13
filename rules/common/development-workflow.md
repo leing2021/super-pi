@@ -26,11 +26,10 @@ The Feature Implementation Workflow describes the development pipeline: research
    - Break down into phases
 
 2. **TDD Approach**
-   - Use **tdd-guide** agent
    - Write tests first (RED)
    - Implement to pass tests (GREEN)
    - Refactor (IMPROVE)
-   - Verify 80%+ coverage
+   - Verify behavior-first bar: the new test fails on the unfixed code
 
 3. **Code Review**
    - Use **code-reviewer** agent immediately after writing code

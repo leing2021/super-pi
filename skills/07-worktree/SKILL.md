@@ -15,6 +15,7 @@ Use this skill for optional isolated git worktree development for large, risky, 
 - Derive branch name from plan or task
 - Report worktree path after creation so `03-work` can execute inside it
 - **Never force operations** — if worktree exists, report status instead of duplicating
+- **Cleanup refuses to delete uncommitted work** — never-committed files (anything `git status --porcelain -uall` lists) exist nowhere else: not on any branch, not in git history. `worktree_manager` cleanup blocks and reports them; only the user decides (commit / move to repo root / keep the worktree). Never delete them by any route — no `rm`, no `git clean`, no `git stash`, no `worktree remove --force`. No answer means keep
 - On completion: offer merge → cleanup (with user confirmation)
 
 ## Workflow

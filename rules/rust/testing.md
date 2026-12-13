@@ -128,7 +128,7 @@ Use descriptive names that explain the scenario:
 
 ## Coverage
 
-- Target 80%+ line coverage
+- Coverage is a signal, not the goal — pin a line-coverage % only when the project requires one (see common/testing.md)
 - Use **cargo-llvm-cov** for coverage reporting
 - Focus on business logic — exclude generated code and FFI bindings
 

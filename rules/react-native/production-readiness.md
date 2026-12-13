@@ -43,7 +43,7 @@ Before shipping, all must pass:
 
 - [ ] `tsc --noEmit` clean
 - [ ] `npx expo lint` clean
-- [ ] Tests green, coverage >= 80% (see testing.md)
+- [ ] Tests green, behavior-first bar met (see testing.md)
 - [ ] `npx expo-doctor` healthy
 - [ ] Critical-flow E2E (Maestro/Detox) pass on a real build
 - [ ] No secrets in bundle (see security.md)

@@ -15,6 +15,8 @@ export interface WorktreeManagerResult {
   isWorktree?: boolean
   merged?: boolean
   cleanedUp?: boolean
+  blocked?: boolean
+  uncommittedFiles?: string[]
 }
 
 export function createWorktreeManagerTool() {
@@ -107,6 +109,22 @@ async function cleanupWorktree(
 ): Promise<WorktreeManagerResult> {
   const branchName = required(input.branchName, "branchName")
   const worktreePath = required(input.worktreePath, "worktreePath")
+
+  // Never-committed files exist nowhere else (no branch, no history): they are
+  // not ours to delete. Block removal and let the user decide their fate.
+  const status = await runner(["git", "-C", worktreePath, "status", "--porcelain", "-uall"])
+  const uncommittedFiles = status
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+  if (uncommittedFiles.length > 0) {
+    return {
+      operation: "cleanup",
+      worktreePath,
+      blocked: true,
+      uncommittedFiles,
+    }
+  }
 
   await runner(["git", "worktree", "remove", worktreePath])
   await runner(["git", "branch", "-d", branchName])

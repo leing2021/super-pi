@@ -122,7 +122,7 @@ Use descriptive names with `@DisplayName`:
 
 ## Coverage
 
-- Target 80%+ line coverage
+- Coverage is a signal, not the goal — pin a line-coverage % only when the project requires one (see common/testing.md)
 - Use JaCoCo for coverage reporting
 - Focus on service and domain logic — skip trivial getters/config classes
 
