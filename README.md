@@ -102,6 +102,16 @@ Configure in `.pi/settings.json`:
 
 Model and thinking level switch automatically — no manual `/model` needed.
 
+**Capacity-aware tiered routing** (requires pi ≥ 1.0.2; verified: 389 unit tests + four live-chain rounds + real-TUI acceptance covering fallback visibility, selector interaction, TDD chain, and handoff fulfillment for 03-work/05-learn. Known remaining limits, tracked: guard live-trigger depends on pi's internal threshold scheduling; terminate program-level determinism is not provable from session files; stage fulfillment for 01/02/04 is not live-verified): before switching, the extension compares actual context usage against the target model's declared `contextWindow` (declare it in `models.json` for custom providers). Pi synthesizes 128000 for undeclared windows, so every capacity-based switch — prune AND ok — arms a one-shot guard that cancels the first automatic compaction afterwards and rolls back to the larger-context model instead of silently summarizing:
+
+1. **Fits** (usage + reserve ≤ window) → switch normally.
+2. **Overflows with a validated stage handoff** → deterministic prune: earlier-stage entries are omitted from model-visible context at the turn boundary (session file keeps the full history, `/tree` recovers), a handoff pointer is injected, and the chain continues in the same session. A one-shot guard cancels the first post-switch compaction and rolls back to the larger model if estimates were optimistic.
+3. **Cannot switch safely** (unknown capacity, invalid/stale handoff) → the stage SKILL.md read is blocked before entering model context, the agent loop stops, and a switch-window prompt is shown. No silent lossy compaction runs on the default path.
+
+Manual `/model` during a stage locks that stage (the hook will not override it); the next stage boundary restores `modelStrategy`. Switching to a model that cannot hold the current context produces an advisory warning, never a block. Manual `/compact` is always passed through (user intent wins over the rollback guard).
+
+Known limitation: the handoff consistency check matches stage transitions only, not workflow identity — two concurrent workflows in the same repo and stage transition share a handoff.
+
 Routing triggers on explicit `/skill:` commands **and** when the agent reads a stage's `SKILL.md` on its own. A command typed directly and the same command as the first line of a sole `pi -p @file` argument both trigger routing; that carrier form is only honored for the first user input of a session, so later attachments (docs, examples containing `/skill:` text) never route. If no strategy is configured, routing is a no-op — the session model is never touched. Project-level settings take precedence; missing keys fall back to global `~/.pi/agent/settings.json`.
 
 In headless modes (`pi -p`, `--mode json`), routing notices and warnings (invalid strategy reference, model not found, missing API key, unknown thinking level) are written to **stderr** as one JSON object per line — stdout stays the response stream:
