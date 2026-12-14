@@ -7,7 +7,7 @@ import { createWorkflowStateTool } from "./tools/workflow-state"
 import { createWorktreeManagerTool } from "./tools/worktree-manager"
 import { createReviewRouterTool } from "./tools/review-router"
 import { createIsolatedReviewTool } from "./tools/isolated-review"
-import { createSessionCheckpointTool } from "./tools/session-checkpoint"
+import { createSessionCheckpointTool, refreshContextStateAfterCheckpoint } from "./tools/session-checkpoint"
 import { createTaskSplitterTool } from "./tools/task-splitter"
 import { createBrainstormDialogTool } from "./tools/brainstorm-dialog"
 import { createPlanDiffTool } from "./tools/plan-diff"
@@ -21,6 +21,7 @@ import {
   armPendingPruneTransition,
   buildFallbackBlockPayload,
   clearPendingStageRouting,
+  getLastRoutedStage,
   getPendingStageRouting,
   handleModelSelectEvent,
   looksLikeFileCarrier,
@@ -331,6 +332,10 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
   })
 
   registerPruneHandlers(pi)
+  // Chain continuity (compact-and-continue) rides the same
+  // session_before_compact handler inside registerPruneHandlers: the
+  // one-shot compaction guard and the chain-state injection are mutually
+  // exclusive branches of one serial handler (ADR-0002).
 
   const artifactHelper = createArtifactHelperTool()
   const askUserQuestion = createAskUserQuestionTool()
@@ -516,7 +521,7 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
     label: "Session Checkpoint",
     description: "Save and load plan execution checkpoints for resume-from-checkpoint behavior.",
     parameters: sessionCheckpointParams,
-    async execute(_toolCallId, params) {
+    async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const result = await sessionCheckpoint.execute({
         operation: params.operation,
         repoRoot: params.repoRoot,
@@ -525,6 +530,24 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
         failedUnit: params.failedUnit,
         error: params.error,
       })
+
+      // Chain continuity (live-acceptance followup): a mid-stage checkpoint
+      // save refreshes the persisted chain state, so a compaction between
+      // handoff saves still sees a valid currentStage for the chain-state
+      // block. Ownership-guarded inside; best effort, never blocks save.
+      if (params.operation === "save") {
+        try {
+          await refreshContextStateAfterCheckpoint(params.repoRoot, {
+            stage: getLastRoutedStage(),
+            sessionId: ctx?.sessionManager && typeof ctx.sessionManager.getSessionId === "function"
+              ? ctx.sessionManager.getSessionId()
+              : undefined,
+            planPath: params.planPath,
+          })
+        } catch {
+          // refresh failure must not fail the checkpoint save
+        }
+      }
 
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
@@ -740,10 +763,13 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
   // overflow): pi's `session_before_compact` result only accepts `cancel` or
   // a full `compaction` replacement — there is NO prompt-only injection
   // field (`customInstructions` is an event *input*, not a return value).
-  // So we cannot append focus instructions to regular compaction summaries
-  // without replacing pi's entire summarizer. We deliberately do not hook
-  // `session_before_compact` to avoid dead handlers and needless emit()
-  // overhead on every compaction.
+  // The earlier decision to not hook this event (prompt-only focus
+  // instructions being impossible) was superseded on 2026-12-14 by the
+  // chain continuity requirement: a FULL compaction replacement with a
+  // deterministic chain-state block is exactly what compact-and-continue
+  // needs — the `session_before_compact` handler inside
+  // `registerPruneHandlers` above hooks it now (via `handleChainContinuity`,
+  // ADR-0002, docs/adr/0002-session-before-compact-chain-state-block.md).
   pi.on("session_before_tree", async (_event, _ctx) => {
     return {
       customInstructions: COMPACTION_FOCUS_INSTRUCTIONS,

@@ -1,4 +1,5 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"
+import { handleChainContinuity } from "./chain-continuity"
 import {
   armCompactionGuard,
   clearManualModelOverride,
@@ -103,7 +104,10 @@ export function registerPruneHandlers(pi: ExtensionAPI): void {
   // after one trigger so normal compaction resumes.
   pi.on("session_before_compact", async (event, ctx) => {
     if (!isPruneCompactGuardActive()) {
-      return undefined
+      // Chain continuity (compact-and-continue, ADR-0002): no rollback
+      // pending — hand the compaction to the chain-state interceptor.
+      // Same handler, serial semantics: cancel and inject never double-fire.
+      return await handleChainContinuity(event, ctx)
     }
     // M-2 fix: manual /compact is the user's explicit intent -- pass it
     // through and clear the guard (the user takes over from here).

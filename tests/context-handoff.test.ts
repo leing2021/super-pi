@@ -102,6 +102,46 @@ describe("context_handoff", () => {
     const samePhaseHeavy = await tool.execute({ operation: "status", repoRoot })
     expect(samePhaseHeavy.recommendNewSession).toBe(false)
 
+    // Mid-work unit boundary: same stage with an annotation suffix is NOT a
+    // cross-phase transition (PU live-run 2026-12-14 regression: "03-work（U5 起）"
+    // was misjudged as a different stage, recommending a mid-chain stop).
+    await tool.execute({
+      operation: "save",
+      repoRoot,
+      currentStage: "03-work",
+      nextStage: "03-work（U5 起）",
+      contextHealth: "heavy",
+      handoffMarkdown: "mid-work unit boundary",
+    })
+
+    const midWorkHeavy = await tool.execute({ operation: "status", repoRoot })
+    expect(midWorkHeavy.recommendNewSession).toBe(false)
+
+    await tool.execute({
+      operation: "save",
+      repoRoot,
+      currentStage: "03-work",
+      nextStage: "03-work (U5)",
+      contextHealth: "critical",
+      handoffMarkdown: "mid-work ascii suffix",
+    })
+
+    const midWorkCritical = await tool.execute({ operation: "status", repoRoot })
+    expect(midWorkCritical.recommendNewSession).toBe(false)
+
+    // Terminal semantics preserved: leaving the last stage stays cross-phase.
+    await tool.execute({
+      operation: "save",
+      repoRoot,
+      currentStage: "05-learn",
+      nextStage: "Completed",
+      contextHealth: "heavy",
+      handoffMarkdown: "terminal",
+    })
+
+    const terminal = await tool.execute({ operation: "status", repoRoot })
+    expect(terminal.recommendNewSession).toBe(true)
+
     await tool.execute({
       operation: "save",
       repoRoot,

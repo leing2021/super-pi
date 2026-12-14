@@ -4,6 +4,8 @@ Apply these rules in strict priority order. Return the first match.
 
 ## Context-first priority chain
 
+> **Scope note (chain-external only)**: 06-next runs only when a human asks what to do next — no pipeline stage (01–05) references this logic. The new-session recommendations in Priority 1/3 are advisory output to the human, never a license for a chain-running agent to stop. Mid-chain agents follow the Chain continuity rule in `skills/references/pipeline-config.md` instead.
+
 `06-next` must call `workflow_state` and inspect `workflow_state.context` **before** applying artifact-count rules. Context health and runtime state override stale artifact counts.
 
 Field mapping: the requirement uses `context.health` as a conceptual alias. Use the actual field name `workflow_state.context.contextHealth`.

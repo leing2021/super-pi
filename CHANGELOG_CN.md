@@ -1,5 +1,15 @@
 # 更新日志
 
+### 0.50.0 — 链连续性（compact-and-continue）：链中压缩不再打断管线；确定性链状态块；新开窗口建议从链中退役
+
+来源：PU 仓 live run 2026-12-14——03-work 在 85% 上下文（heavy）中途停机并以「建议新开窗口」交还用户（四层触发解剖见 `docs/brainstorms/2026-12-14-continuous-chain-context-continuity-requirements.md`，principal 裁决：链中换窗口废除）。显式取代 2026-04-24 token-context plan 的 new-session recommendation 规则（Unit 3 文案 + Unit 1 status 语义）；落地 `docs/pi-compaction-proposal.md` 的 ce-core 半边（问题 1-3：skill 块被 LLM 摘要折叠）。架构记录：`docs/adr/0002-session-before-compact-chain-state-block.md`。
+
+- **阶段中压缩替换为确定性链状态块**（`extensions/ce-core/utils/chain-continuity.ts` + `context-pruning.ts` guard handler，pi `session_before_compact` 全权替换——唯一确定性通道；`session_compact` 是事后通知改不了压缩产物）：`context-state.json` 有效时绕过默认 LLM 摘要器，压缩摘要变为确定性块——当前/下一 stage、从 checkpoint 读回的单元进度（`loadCheckpointEntry`）、plan/handoff 路径、activeRules、四阀提示、显式「压缩后继续执行、链中永不停机」指令；`firstKeptEntryId`/`tokensBefore` 透传（近期上下文保留不动）；结构化证据入 `details.chainState`（live 验收锚）。诚实降级：state 无效 → `undefined`，pi 默认摘要照跑。所有权守卫：live session id 与 `state.sessionId` 均存在且不等（如共享仓库的 isolated reviewer 新会话）→ 让行；任一缺失 → 仍可注入（principal 裁决，Ownership asymmetry——ADR-0002 Decisions）。与 one-shot compaction guard 单 handler 串行互斥（cancel 优先，永不双发）。
+- **新开窗口建议从链中退役**（`skills/references/pipeline-config.md` Chain continuity rule + `01/02/03-work` handoff 步骤 + `06-next` 链外标注）：链中 agent 永不停机、永不建议换窗口；Context Status 的 `New session:` 行保留为状态 footnote（给人看）；`06-next` 的链外咨询式推荐保留。`computeRecommendNewSession` 归一化 stage id（`utils/stage-ids.ts` 的 `normalizeStageId`）：`"03-work（U5 起）"` 这类 mid-work 边界不再误判跨阶段（PU 回归），终点 `05-learn → Completed` 保持 true——字段保留状态事实语义，不再是停机许可证。
+- **checkpoint 保存刷新持久化链状态**（`session-checkpoint.ts` 的 `refreshContextStateAfterCheckpoint`，wrapper 接线）：阶段中 checkpoint 现在会更新 `context-state.json`（currentStage、plan/checkpoint 指针、会话所有权守卫），补上「两次 handoff 保存之间压缩找不到有效 state」的缺口（live 验收观察）。
+- **`context-handoff.ts` 拆分**（961 → 608 + `utils/handoff-validation.ts` 399）：state 持久化与 validation 探针抽出，回到 800 行预算内；`readState`/`writeState` re-export 兼容。
+- Live 验收（铁律 3，`docs/reports/2026-12-14-continuous-chain-live-acceptance.md`）：强制压缩全链跑（调阈值触发）——10 次 CompactionEntry、state 有效时 chainState 注入、无效时诚实回退、零人工介入、压缩后 TDD 纪律不劣化（突变验证的 RED→GREEN 证据 + 真实 isolated-review fix loop）、终态全绿。`bun test` 409 pass / `tsc --noEmit` 干净。
+
 ### 0.49.0 — 上游吸收（diff 级扫描轮）：behavior-first 测试哲学、reference-model 逃生舱、live check 打空档、worktree 清理守卫；复审上限 2→3
 
 来源：六个大窗逐一 diff 扫描——[garrytan/gstack](https://github.com/garrytan/gstack) 369 commits（吸收 #5015 GST-4864 + #5363；#5069 确认为收敛非增量）、[obra/superpowers](https://github.com/obra/superpowers) v7.1.0（吸收 safer worktree cleanup）、[EveryInc/compound-engineering-plugin](https://github.com/EveryInc/compound-engineering-plugin) 39（吸收 #2106）、[alibaba/open-code-review](https://github.com/alibaba/open-code-review) 49 / [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) 52 / [mattpocock/skills](https://github.com/mattpocock/skills) 36（完整 diff 后拒绝，含 0.44.0 整体拒项的 L2 重拆）；ECC `rules/` tip `597d103e` 不变、ponytail 在已吸收基线 `5cc6136`、12-factor dormant；pi v1.10.0 仍最新 → 流程 A 跳过。用户裁决 2026-12-13（三问）：四项全收；AGENTS.md 覆盖率措辞同步；复审上限上调。完整留痕见 `docs/out-of-scope/2026-12-13-upstream-absorption-review-loop-cap.md`。

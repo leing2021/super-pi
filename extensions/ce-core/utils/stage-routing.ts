@@ -4,17 +4,9 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"
 import { CONFIG_DIR_NAME, estimateTokens } from "@earendil-works/pi-coding-agent"
 import { readState as readHandoffState, validateHandoffForPruning } from "../tools/context-handoff"
 
-export const PIPELINE_STAGE_ORDER = [
-  "01-brainstorm",
-  "02-plan",
-  "03-work",
-  "04-review",
-  "05-learn",
-  "06-next",
-  "07-worktree",
-] as const
+import { PIPELINE_STAGE_ORDER, PIPELINE_STAGE_KEYS } from "./stage-ids"
 
-export const PIPELINE_STAGE_KEYS = new Set<string>(PIPELINE_STAGE_ORDER)
+export { PIPELINE_STAGE_ORDER, PIPELINE_STAGE_KEYS }
 
 interface StrategySettings {
   modelStrategy?: Record<string, string>

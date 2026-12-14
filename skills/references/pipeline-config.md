@@ -107,7 +107,7 @@ Before final completion, always output these blocks (replace placeholders with r
 - Health: good | watch | heavy | critical
 - Handoff: <path or N/A>
 - Active: <1-5 active files or N/A>
-- New session: recommended | not needed
+- New session: recommended | not needed (状态 footnote；链中不因它停机，见 Chain continuity rule)
 ---
 ```
 
@@ -194,43 +194,15 @@ Rules:
 - Keep broad history in artifact paths, not expanded narrative.
 - If `context_handoff` is unavailable, manually write this shape to `.context/compound-engineering/handoffs/latest.md` and mention the path.
 
-### New-session recommendation rule
+### Chain continuity rule（链中永不停机）
 
-Recommend a new session only when both are true:
+02-plan 开工 gate 之后，03-work → 04-review → 05-learn 是零人工接入的连续链。任何上下文压力（heavy/critical）都**不停机、不建议换窗口**：
 
-1. Phase is changing (`Current` != next stage)
-2. Context health is `heavy` or `critical`
+1. 依赖 pi auto-compaction（压缩在 prepareNextTurn 完成后同一 run 继续，不停机）；
+2. ce-core 的链状态块机制（`session_before_compact` 确定性重注入）保证压缩后 stage/unit/plan/activeRules/四阀不丢失；
+3. heavy 时照常 save handoff + checkpoint——语义是崩溃恢复保险，不是交给人接力的停机点；
+4. 存完继续执行，不停不问。
 
-When recommending a new session, include a directly copyable prompt:
+Context Status 模板里的 `New session: recommended | not needed` 行是 `recommendNewSession` 字段值的状态陈述（footnote）：agent 不因它停机，也不输出换窗口建议。新开窗口是人的主动决策（跨项目、或 05-learn 终点之后），不是链行为。
 
-```md
-## 建议新开 Session
-
-原因：当前 `<current stage>` 已完成，下一步将进入 `<next stage>`。当前窗口已经包含较多已完成阶段上下文，继续执行会降低 Token ROI，并增加旧上下文干扰后续判断的风险。
-
-建议：新开一个窗口，把下面这段 Prompt 复制进去即可继续。
-
-```text
-继续这个 Super Pi workflow，不要重新开始。
-
-Repo: <repo path>
-
-请先读取：
-- <latest plan/requirements artifact>
-- <latest handoff-lite path>
-- <latest checkpoint path or summary>
-
-然后继续：
-- 执行 <next skill command>
-
-上下文策略：
-- hot: 仅保留当前执行必须文件（1-5）
-- warm: 通过 artifact path 按需回读
-- cold: 不进入当前窗口，除非明确需要
-
-核心原则：
-- 不重复已完成阶段
-- 优先验证当前阶段输出
-- 控制 token，保持高 ROI
-```
-```
+治理性人审 gate（01-brainstorm 批准、02-plan 开工、04-review fix-loop 阀）与 03-work 四阀（stop-the-line / 3-failure / 破坏性操作 / spec 歧义）是仅有的合法停点——上下文压力不在其中。

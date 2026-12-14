@@ -6,6 +6,5 @@ When the plan is ready:
 2. Summarize the main implementation units.
 3. Recommend `03-work` as the next step.
 4. Call out any remaining assumptions or open risks.
-5. Provide `🧠 Context Status` (health, handoff path, active files, new-session recommendation).
+5. Provide `🧠 Context Status` (health, handoff path, active files; the `New session` line is a status footnote — never stop or suggest a window switch mid-chain).
 6. Save/mention handoff-lite path under `.context/compound-engineering/handoffs/` using the shared `Handoff-lite template` in `skills/references/pipeline-config.md`.
-7. Recommend new session only when cross-phase + health is heavy/critical, and include a copyable prompt.

@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { normalizeSlug } from "../utils/name-utils"
+import { readState, writeState } from "./context-handoff"
 
 export interface SessionCheckpointInput {
   operation: "save" | "load" | "list" | "fail" | "retry"
@@ -74,6 +75,14 @@ async function readEntry(repoRoot: string, planPath: string): Promise<Checkpoint
   }
 }
 
+/**
+ * Read-back helper for the chain-continuity compaction handler: unit
+ * progress evidence (completedUnits / failedUnit) without the full tool.
+ */
+export async function loadCheckpointEntry(repoRoot: string, planPath: string): Promise<CheckpointEntry | null> {
+  return readEntry(repoRoot, planPath)
+}
+
 async function writeEntry(repoRoot: string, entry: CheckpointEntry): Promise<void> {
   const filePath = checkpointPath(repoRoot, entry.planPath)
   await mkdir(path.dirname(filePath), { recursive: true })
@@ -99,6 +108,62 @@ async function saveCheckpoint(input: SessionCheckpointInput): Promise<SessionChe
     completedUnits,
     updatedAt: entry.updatedAt,
   }
+}
+
+/**
+ * Refresh the persisted chain state (context-state.json) after a checkpoint
+ * save so mid-stage compaction sees a valid currentStage instead of a stale
+ * previous-stage state (or none at all) — live-acceptance observation from
+ * the chain-continuity plan. Ownership: refreshes only states with no
+ * session id (legacy) or an id matching the live session. Best effort: a
+ * missing stage (no routing record) means no refresh.
+ */
+export async function refreshContextStateAfterCheckpoint(
+  repoRoot: string,
+  opts: { stage?: string, sessionId?: string, planPath?: string },
+): Promise<void> {
+  const stage = opts.stage?.trim()
+  if (!stage) return
+
+  const state = await readState(repoRoot)
+  const owned = state === null
+    || !state.sessionId
+    || (opts.sessionId !== undefined && state.sessionId === opts.sessionId)
+  if (!owned) return
+
+  const artifacts: Record<string, string | undefined> = { ...(state?.artifacts ?? {}) }
+  if (opts.planPath) {
+    artifacts.plan = opts.planPath
+    artifacts.checkpoint = path.posix.join(
+      ".context", "compound-engineering", "checkpoints",
+      `${normalizeSlug(opts.planPath.replace(/\//g, "-"))}.json`,
+    )
+  }
+  const recentlyAccessedFiles = state?.recentlyAccessedFiles?.length
+    ? state.recentlyAccessedFiles
+    : (opts.planPath ? [opts.planPath] : [])
+
+  await writeState(repoRoot, {
+    sessionId: opts.sessionId ?? state?.sessionId,
+    currentStage: stage,
+    nextStage: state?.nextStage,
+    contextHealth: state?.contextHealth ?? "watch",
+    contextHealthSource: state?.contextHealthSource ?? "default",
+    latestHandoffPath: state?.latestHandoffPath,
+    latestDatedHandoffPath: state?.latestDatedHandoffPath,
+    activeFiles: state?.activeFiles ?? [],
+    blocker: state?.blocker,
+    verification: state?.verification,
+    artifacts,
+    currentTruth: state?.currentTruth ?? [],
+    invalidatedAssumptions: state?.invalidatedAssumptions ?? [],
+    openDecisions: state?.openDecisions ?? [],
+    recentlyAccessedFiles,
+    compressionRisk: state?.compressionRisk ?? [],
+    activeRules: state?.activeRules ?? [],
+    recommendNewSession: state?.recommendNewSession ?? false,
+    updatedAt: new Date().toISOString(),
+  })
 }
 
 async function loadCheckpoint(input: SessionCheckpointInput): Promise<SessionCheckpointResult> {
