@@ -328,6 +328,55 @@ describe("ask_user_question", () => {
     expect(labels.filter((l) => l === "X (#2)").length).toBe(1)
   })
 
+  test("toOptionDisplayLabel strips control characters that corrupt terminal rendering", () => {
+    // Regression 2026-12-15: an LLM-generated label containing embedded \r
+    // rewound the terminal cursor and overwrote the line start, so the option
+    // displayed truncated/garbled (observed live in a real selector). \n was
+    // already handled by the first-line split; other controls passed through.
+    expect(toOptionDisplayLabel("发v0\r\r.51\r\r.1")).toBe("发v0.51.1")
+
+    // ESC starts ANSI sequences; payload chars stay visible but inert.
+    expect(toOptionDisplayLabel("\u001B[31mred\u001B[0m")).toBe("[31mred[0m")
+
+    // Backspace, bell, DEL, C1 controls.
+    expect(toOptionDisplayLabel("a\bb")).toBe("ab")
+    expect(toOptionDisplayLabel("x\u0007y")).toBe("xy")
+    expect(toOptionDisplayLabel("x\u007Fy")).toBe("xy")
+    expect(toOptionDisplayLabel("x\u009By")).toBe("xy")
+
+    // Tab collapses to one space instead of jumping columns.
+    expect(toOptionDisplayLabel("a\tb")).toBe("a b")
+
+    // \r\n line endings still take the first line without a dangling \r.
+    expect(toOptionDisplayLabel("first\r\nsecond")).toBe("first")
+
+    // Sanitized width feeds truncation: control bytes do not buy extra room.
+    expect(toOptionDisplayLabel("汉汉汉\r\r\r汉汉汉汉汉汉汉", 20)).toBe("汉汉汉汉汉汉汉汉汉汉")
+  })
+
+  test("execute(): labels with embedded control chars render sanitized while answers round-trip intact", async () => {
+    const tool = createAskUserQuestionTool()
+    const original = "发v0\r\r.51\r\r.1"
+    let seen: string[] = []
+
+    const result = await tool.execute(
+      { question: "Pick", options: [original], allowCustom: false },
+      {
+        input: async () => null,
+        select: async (_q, options) => {
+          seen = options
+          return options[0]
+        },
+      },
+    )
+
+    // Selector rows must not contain cursor-moving controls...
+    expect(seen[0]).not.toContain("\r")
+    // ...but the resolved answer keeps the original option verbatim.
+    expect(result.answer).toBe(original)
+    expect(result.mode).toBe("select")
+  })
+
   test("toOptionDisplayLabel formats { label, description } objects", () => {
     expect(toOptionDisplayLabel({ label: "Fast", description: "Minimal checks" })).toBe("Fast — Minimal checks")
     expect(toOptionDisplayLabel({ label: "Clean" })).toBe("Clean")

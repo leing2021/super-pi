@@ -66,11 +66,26 @@ function segmentGraphemes(str: string): string[] {
 }
 
 /**
+ * C0 controls (except `\n`, which never reaches here after the first-line
+ * split), DEL, and C1 controls corrupt single-line terminal rendering: `\r`
+ * rewinds the cursor and lets later text overwrite the line start, ESC starts
+ * ANSI sequences, `\b` moves back over printed text. Labels are plain display
+ * text — strip them all; tab collapses to one space.
+ */
+const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B-\u001F\u007F\u0080-\u009F]/g
+
+function sanitizeLabelLine(line: string): string {
+  return line.replace(/\t/g, " ").replace(CONTROL_CHARS_RE, "")
+}
+
+/**
  * Build the single-line display label for one option.
  * Supports string options and structured { label, description } objects.
  *
  * Rules:
  * - Take only the first line (drop embedded `\n`).
+ * - Strip control characters that corrupt terminal rendering (C0 except `\n`,
+ *   DEL, C1; tab collapses to one space) — see `sanitizeLabelLine`.
  * - Trim surrounding whitespace.
  * - When `maxWidth` is given, truncate to that many terminal columns with an
  *   ellipsis (CJK/emoji count as 2 columns). When omitted, keep the full text
@@ -86,7 +101,7 @@ export function toOptionDisplayLabel(option: QuestionOption, maxWidth?: number):
   } else {
     firstLine = String(option).split("\n", 1)[0] ?? ""
   }
-  const trimmed = firstLine.trim()
+  const trimmed = sanitizeLabelLine(firstLine).trim()
   return maxWidth === undefined ? trimmed : truncateToDisplayWidth(trimmed, maxWidth)
 }
 

@@ -1,5 +1,15 @@
 # Changelog
 
+### 0.51.2 — fix: sanitize control characters in ask_user_question option labels
+
+An LLM-generated option label carrying embedded `\r` rewound the terminal cursor and overwrote the line start — the selector row looked truncated while nothing was actually cut. The earlier normalization layers handled `\n` (first-line split) and display-width truncation but passed C0/C1/DEL controls straight through to the TUI.
+
+- `toOptionDisplayLabel` now sanitizes each label line before trim/width: C0 controls (except `\n`), DEL, and C1 are stripped; tab collapses to one space. Truncation width is measured on the sanitized text. ESC bytes are removed without ANSI-sequence parsing (payload chars become visible inert text).
+- Answer round-trip is unaffected: the resolved answer still returns the original option text verbatim; sanitization is display-only.
+- Two new tests (RED→GREEN): control-strip matrix on the pure function, plus an execute-level round-trip asserting selector rows are control-free while the answer keeps the raw option.
+- Isolated review: 0 high / 0 moderate / 2 low — the JSDoc rules list now documents the sanitization rule; the same-class gap for `question` strings is recorded as a follow-up in the bug ledger.
+- `bun test` 415 pass / 0 fail, `tsc --noEmit` clean.
+
 ### 0.51.1 — subtraction round R2: correctness fixes — workflow_state navigation, F1 discriminating anchors, README honesty
 
 Second deletion round, correctness batch (scope ruling: behavior-facing tool removals deferred to R3 pending a call-site effectiveness analysis). Isolated review: 0 high / 0 moderate / 2 low — both low findings fixed in-round (scanDir collector parameterization; test isolation via Date.now). `bun test` 413 pass / 0 fail, `tsc --noEmit` clean.

@@ -1,5 +1,15 @@
 # 更新日志
 
+### 0.51.2 — 修复：ask_user_question 选项 label 的控制字符清洗
+
+LLM 生成的选项 label 内嵌 `\r`，终端按 `\r` 回退光标，后续字符覆写行首——selector 行看起来像被截断，实际什么都没切。此前的归一化层只处理了 `\n`（取首行）与显示宽度截断，C0/C1/DEL 控制字符原样透传给 TUI。
+
+- `toOptionDisplayLabel` 现在对每行 label 先清洗再 trim/计宽：剔除 C0 控制字符（除 `\n`）、DEL、C1；`\t` 折叠为单空格；截断宽度按清洗后文本计算。ESC 字节直接删除、不解析 ANSI 序列（payload 字符变为可见无害文本）。
+- 答案回传不受影响：解析结果仍返回原始 option 原文；清洗仅作用于显示。
+- 新增两测试（RED→GREEN）：纯函数控制字符剔除矩阵 + execute 层往返测试（selector 行无控制字符、答案保留原文）。
+- 隔离评审 0 high / 0 moderate / 2 low——JSDoc 规则列表已补清洗条目；`question` 字符串同类缺口记入 bug 档跟进。
+- `bun test` 415 pass / 0 fail，`tsc --noEmit` 干净。
+
 ### 0.51.1 — 减法轮 R2：正确性修复——workflow_state 导航、F1 判别锚、README 诚实化
 
 第二轮减法，正确性批次（范围裁决：面向行为的工具移除缓议 R3，前置为调用点有效性分析）。隔离评审 0 high / 0 moderate / 2 low——两条 low 均已当轮修复（scanDir collector 参数化；Date.now 测试隔离）。`bun test` 413 pass / 0 fail，`tsc --noEmit` 干净。
