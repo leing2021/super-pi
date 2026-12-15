@@ -1,5 +1,14 @@
 # 更新日志
 
+### 0.51.0 — 减法轮 R1：brainstorm 模式默认推断；推荐答案降为建议式指引
+
+连续五个吸收轮（0.44.0–0.50.0）后，首次对自有存量做删除轮。按铁律 3 以证据门禁：两臂 headless 探针组（基线 `bb3970a` vs 候选，12 次，固定模型）+ 既有全量测试；B 项（容量分层历史审计）以本地一次性报告交付，非运行时变更。
+
+- **模式选择默认推断**（`skills/01-brainstorm/SKILL.md`）：退役默认四选一「你的目标是什么」选单。模式（Startup Diagnostic / Builder Mode / CE Brainstorm）改为按既有映射从请求推断；仅冲突信号（如创业验证 vs 功能规格交付）或证据不足时用 `ask_user_question` 追问一次——问目标，不问选单。模式参考文件、stop conditions、审批 gate、一次一问均不变。探针证据：明显请求在两臂都不出选单（基线已跳过）；可观察差异在模糊/冲突请求上——候选用聚焦的目标追问取代模式选单。
+- **推荐答案改为建议，不再是门禁**（`skills/01-brainstorm/SKILL.md`、`skills/02-plan/SKILL.md`）：退役「无推荐即阻断违规」。推荐仍是首选格式（`✓ 推荐「X」：<理由>` 写在 question 文本、选项 ≤ 20 字——显示规则不变）。探针证据：两臂所有实际问询均带推荐——行为保留，门禁移除。
+- **范围纪律**：产品 diff 恰两份 SKILL.md（+6/−10）；无扩展/测试/规则改动。隔离评审 0 high / 0 moderate / 1 low——low 项（新措辞缺判别性测试锚点，旧锚现只守护保留的格式示例）排入下轮，不在本轮零代码改动范围内。
+- **验证**：`bun test` 409 pass / 0 fail、`tsc --noEmit` 干净、`git diff --check` 干净。声明 PARTIAL：headless 探针只证明首问生成——TUI 渲染与终端用户减负未在本轮验证。
+
 ### 0.50.0 — 链连续性（compact-and-continue）：链中压缩不再打断管线；确定性链状态块；新开窗口建议从链中退役
 
 来源：PU 仓 live run 2026-12-14——03-work 在 85% 上下文（heavy）中途停机并以「建议新开窗口」交还用户（四层触发解剖见 `docs/brainstorms/2026-12-14-continuous-chain-context-continuity-requirements.md`，principal 裁决：链中换窗口废除）。显式取代 2026-04-24 token-context plan 的 new-session recommendation 规则（Unit 3 文案 + Unit 1 status 语义）；落地 `docs/pi-compaction-proposal.md` 的 ce-core 半边（问题 1-3：skill 块被 LLM 摘要折叠）。架构记录：`docs/adr/0002-session-before-compact-chain-state-block.md`。

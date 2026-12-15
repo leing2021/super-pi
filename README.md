@@ -170,7 +170,7 @@ All reviewers evaluate changes across: **correctness, readability, architecture,
 
 ### Continuous execution (03-work)
 
-Units run without pauses between them; report once at completion. Exactly four valves may stop and ask: stop-the-line failure that cannot self-heal, 3-failure cap, destructive/irreversible operations, spec ambiguity/plan gap. The frontend (01/02) ships every question with a ✓ recommended answer; the backend (03) doesn't ask unless a valve fires.
+Units run without pauses between them; report once at completion. Exactly four valves may stop and ask: stop-the-line failure that cannot self-heal, 3-failure cap, destructive/irreversible operations, spec ambiguity/plan gap. The frontend (01/02) prefers a ✓ recommended answer on its questions (advisory guidance, not a blocking gate); the backend (03) doesn't ask unless a valve fires.
 
 ---
 
