@@ -92,16 +92,14 @@ function liveSessionId(ctx: StageRoutingContext): string | undefined {
 
 /**
  * Compaction interception (compact-and-continue, plan Unit 3 / ADR-0002):
- * called from the prune handlers' `session_before_compact` hook — one
- * handler, serial semantics. When the one-shot compaction guard is active
- * that compaction is being cancelled and rolled back (nothing to inject);
- * otherwise replace the default LLM summary with the deterministic
- * chain-state block. Degrades honestly: invalid chain state means
- * `undefined`, pi's default summary runs. Ownership: a state that provably
- * belongs to a different live session (both ids present and different)
- * also degrades — injecting another chain's state into an unrelated
- * session would be scope creep; a state without a session id (legacy
- * files) stays eligible.
+ * called directly from index.ts' `session_before_compact` hook — the only
+ * handler, serial semantics. Replace the default LLM summary with the
+ * deterministic chain-state block. Degrades honestly: invalid chain state
+ * means `undefined`, pi's default summary runs. Ownership: a state that
+ * provably belongs to a different live session (both ids present and
+ * different) also degrades — injecting another chain's state into an
+ * unrelated session would be scope creep; a state without a session id
+ * (legacy files) stays eligible.
  */
 export async function handleChainContinuity(
   event: unknown,

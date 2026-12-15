@@ -1,5 +1,16 @@
 # 更新日志
 
+### 0.52.0 — 减法轮 R3：退役三层降级路由；模型路由收敛为切/不切二值
+
+BREAKING CHANGE：0.46.0 引入的容量感知三层降级路由退役。依赖切换后 compaction guard 的消费方（ok 路径切换后的首次自动压缩不再取消 + 回退，改由链连续接管）与 tier3 停机换窗出口的消费方（已删除：不安全目标改为保持当前模型继续执行）需调整。证据门禁（铁律 3）：1,378 个 session 的触发率审计记录 tier2/3 可见触发 0 次；四轮 live 验收从未触发 guard；2026-12-15 事件模拟复现 guard/手动锁干扰缺陷（回退覆盖用户手动选择）；tier3 与 0.50.0 链连续裁决矛盾。裁决依据只锚定上述证据——模型能力走势不作为裁决输入。`bun test` 375 pass / 0 fail，`tsc --noEmit` 干净。9 文件净 −1,430 行。
+
+- **二值路由**（`extensions/ce-core/utils/stage-routing.ts`）：容量判定只有两个结果——放得下（占用 + 预留 ≤ 声明 `contextWindow`）→ 正常切换；不安全（超窗或容量未知）→ 保持当前模型 + 一次性 warning（含目标模型 ref 与占用数字）+ 链继续。切不了就不切：模型路由是偏好，不是义务。
+- **退役**（`context-pruning.ts` 删除；`validateHandoffForPruning` 从 context-handoff 移除）：tier2 确定性裁剪（turn 边界 `context_edit` 省略 + handoff 指针）、tier3 SKILL.md read block/terminate、一次性 compaction guard（含回退诚实报告）、四维 handoff 校验、阶段开始时间新鲜度基线、pending 状态机。`session_before_compact` 直连 `handleChainContinuity`（串行单 handler 语义保留；ADR-0002 不受影响）。
+- **保留且有测试守门**：基础 `modelStrategy`/`thinkingStrategy` 路由、双触发（input hook + 模型自主 read SKILL.md）、`@file` carrier 解析、stderr 通知、手动 `/model` override 协议、链连续——既有测试零改动。
+- **干扰重放锚**（`tests/ce-core-extension.unit3.test.ts`）：复现缺陷（guard 回退覆盖手动模型锁）转为永久回归测试——任何回退阀重引入都会变红。RED 证据对退役前代码捕获。
+- **文档**：README/README_CN/pipeline-config 改写为二值语义；ADR-0003 记录裁决（ADR-0001 标记 superseded）；GLOSSARY 退役 Tiered fallback / Deterministic prune / Compaction guard，改立 Binary routing；证据归档于 `docs/solutions/architecture/2026-12-15-retire-tiered-fallback-routing.md`。
+- **Live 验证**：隔离 `PI_CODING_AGENT_DIR` + stub provider 的 headless 探针——stay 探针（声明极小窗口 → 不切 + 一条 stderr warning JSON + 应答流完成 + 会话模型不变）与 ok 探针（常规窗口 → "Switched model" 通知 + 链完成）；无 guard/rollback 类 stderr 输出残留。探针细节见 solution 归档。
+
 ### 0.51.2 — 修复：ask_user_question 选项 label 的控制字符清洗
 
 LLM 生成的选项 label 内嵌 `\r`，终端按 `\r` 回退光标，后续字符覆写行首——selector 行看起来像被截断，实际什么都没切。此前的归一化层只处理了 `\n`（取首行）与显示宽度截断，C0/C1/DEL 控制字符原样透传给 TUI。

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import ceCoreExtension from "../extensions/ce-core/index"
-import { armCompactionGuard, clearPruneCompactGuard, resetStageRoutingState } from "../extensions/ce-core/utils/stage-routing"
+import { resetStageRoutingState } from "../extensions/ce-core/utils/stage-routing"
 import { createContextHandoffTool } from "../extensions/ce-core/tools/context-handoff"
 import { createSessionCheckpointTool } from "../extensions/ce-core/tools/session-checkpoint"
 
@@ -85,10 +85,9 @@ function compactEvent(overrides: Record<string, unknown> = {}) {
 describe("chain continuity (session_before_compact)", () => {
   beforeEach(() => {
     resetStageRoutingState()
-    clearPruneCompactGuard()
   })
 
-  test("registers the compaction handler (guard + chain-continuity serial branches)", () => {
+  test("registers the compaction handler (chain-continuity)", () => {
     const { eventHandlers, pi } = makeFixture()
     ceCoreExtension(pi as never)
     const handlers = eventHandlers.get("session_before_compact") ?? []
@@ -172,21 +171,6 @@ describe("chain continuity (session_before_compact)", () => {
 
     const handlers = eventHandlers.get("session_before_compact") ?? []
     const results = await Promise.all(handlers.map(h => h(compactEvent(), ctx)))
-    expect(results.every(r => r === undefined || !("compaction" in (r as object)))).toBe(true)
-  })
-
-  test("active compaction guard defers (cancel wins, no injection)", async () => {
-    const { eventHandlers, repoRoot, pi, ctx } = makeFixture()
-    ceCoreExtension(pi as never)
-    await seedState(repoRoot)
-    armCompactionGuard({ provider: "anthropic", id: "claude-opus-4-1" })
-
-    const handlers = eventHandlers.get("session_before_compact") ?? []
-    // Serial call in registration order: guard branch runs first.
-    const results = []
-    for (const h of handlers) results.push(await h(compactEvent(), ctx))
-    const guardResult = results[0]
-    expect(guardResult && typeof guardResult === "object" && "cancel" in (guardResult as object)).toBe(true)
     expect(results.every(r => r === undefined || !("compaction" in (r as object)))).toBe(true)
   })
 

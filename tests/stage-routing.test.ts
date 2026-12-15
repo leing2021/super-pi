@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent"
 import ceCoreExtension from "../extensions/ce-core/index"
-import { applyStageStrategies, beginInternalModelSwitch, buildFallbackBlockPayload, buildPruneBoundaryEntries, endInternalModelSwitch, estimateConservativeTokens, evaluateCapacity, evaluatePruneFit, getPendingStageRouting, isInternalModelSwitch, looksLikeFileCarrier, parseStageSkillName, resetStageRoutingState } from "../extensions/ce-core/utils/stage-routing"
+import { applyStageStrategies, beginInternalModelSwitch, endInternalModelSwitch, evaluateCapacity, isInternalModelSwitch, looksLikeFileCarrier, parseStageSkillName, resetStageRoutingState } from "../extensions/ce-core/utils/stage-routing"
 
 const carrier = (body: string) => `<file name="/tmp/stage prompt.txt">\n${body}\n</file>\n`
 let repoRoot: string
@@ -13,7 +13,7 @@ beforeAll(async () => {
   repoRoot = await mkdtemp(path.join(tmpdir(), "ce-stage-routing-"))
   await mkdir(path.join(repoRoot, CONFIG_DIR_NAME))
   await writeFile(path.join(repoRoot, CONFIG_DIR_NAME, "settings.json"), JSON.stringify({
-    modelStrategy: { "03-work": "test-provider/target" },
+    modelStrategy: { "03-work": "test-provider/target", default: "test-provider/target" },
     thinkingStrategy: { "03-work": "high" },
   }))
 })
@@ -250,77 +250,77 @@ describe("evaluateCapacity", () => {
     expect(evaluateCapacity(275_000, 50_000, 16_384)).toBe("ok")
   })
 
-  test("returns prune when usage plus reserve exceeds the window", () => {
-    expect(evaluateCapacity(275_000, 300_000, 16_384)).toBe("prune")
+  test("returns unsafe when usage plus reserve exceeds the window", () => {
+    expect(evaluateCapacity(275_000, 300_000, 16_384)).toBe("unsafe")
   })
 
-  test("returns fallback when the target window is unknown", () => {
-    expect(evaluateCapacity(undefined, 50_000, 16_384)).toBe("fallback")
+  test("returns unsafe when the target window is unknown", () => {
+    expect(evaluateCapacity(undefined, 50_000, 16_384)).toBe("unsafe")
   })
 
-  test("returns fallback when the target window is not positive", () => {
-    expect(evaluateCapacity(0, 50_000, 16_384)).toBe("fallback")
+  test("returns unsafe when the target window is not positive", () => {
+    expect(evaluateCapacity(0, 50_000, 16_384)).toBe("unsafe")
   })
 
-  test("returns fallback when usage is unknown", () => {
-    expect(evaluateCapacity(275_000, null, 16_384)).toBe("fallback")
+  test("returns unsafe when usage is unknown", () => {
+    expect(evaluateCapacity(275_000, null, 16_384)).toBe("unsafe")
   })
 
   test("boundary: usage plus reserve equal to window is ok", () => {
     expect(evaluateCapacity(66_384, 50_000, 16_384)).toBe("ok")
   })
 
-  test("boundary: one token over the window is prune", () => {
-    expect(evaluateCapacity(66_383, 50_000, 16_384)).toBe("prune")
+  test("boundary: one token over the window is unsafe", () => {
+    expect(evaluateCapacity(66_383, 50_000, 16_384)).toBe("unsafe")
   })
 })
 
-describe("capacity-aware stage routing", () => {
+describe("binary stage routing (R3: switch or stay)", () => {
   test("ok verdict switches the model as before", async () => {
     const { input, context, models } = inputFixture({ targetWindow: 275_000, usageTokens: 50_000 })
     await input({ text: "/skill:03-work task", source: "interactive" }, context)
     expect(models).toEqual(["target"])
-    expect(getPendingStageRouting()).toBeNull()
   })
 
-  test("prune verdict defers the switch; without a validated handoff it downgrades to fallback", async () => {
-    // Hook-level contract: applyModelStrategy records `prune`, then
-    // armPendingPruneTransition requires boundary + validated handoff.
-    // This fixture has no seeded handoff, so the safe downgrade applies.
-    // Prune survival with a valid handoff is covered in
-    // ce-core-extension.unit3.test.ts.
-    const { input, context, models, notifications } = inputFixture({ targetWindow: 275_000, usageTokens: 300_000 })
+  test("over-window target: stays on the current model, no pending, warning carries ref and usage", async () => {
+    const { input, context, models, notifications, thinking } = inputFixture({ targetWindow: 275_000, usageTokens: 300_000 })
     await input({ text: "/skill:03-work task", source: "interactive" }, context)
+    // 不切：模型路由是偏好，不是义务。
     expect(models).toEqual([])
-    // The input-hook fallback exit consumes the decision and surfaces the
-    // stop guidance as a warning (no trusted handoff in this fixture).
-    expect(getPendingStageRouting()).toBeNull()
-    expect(notifications.some(notification => notification.level === "warning"
-      && notification.message.includes("03-work"))).toBe(true)
+    // thinking strategy 照常应用——路由偏好与容量偏好互不影响。
+    expect(thinking).toEqual(["high"])
+    const warning = notifications.find(notification => notification.level === "warning")
+    expect(warning?.message).toContain("test-provider/target")
+    expect(warning?.message).toContain("300000")
+    expect(warning?.message).toContain("staying on the current model")
   })
 
-  test("fallback verdict with unknown window defers the switch", async () => {
+  test("unknown window: stays with a capacity-unknown warning", async () => {
     const { input, context, models, notifications } = inputFixture({ targetWindow: undefined, usageTokens: 50_000 })
     await input({ text: "/skill:03-work task", source: "interactive" }, context)
     expect(models).toEqual([])
-    expect(getPendingStageRouting()).toBeNull()
-    expect(notifications.some(notification => notification.level === "warning")).toBe(true)
+    const warning = notifications.find(notification => notification.level === "warning")
+    expect(warning?.message).toContain("test-provider/target")
+    expect(warning?.message).toContain("capacity unknown")
+    expect(warning?.message).toContain("staying on the current model")
   })
 
-  test("fallback verdict with unknown usage defers the switch", async () => {
-    const { input, context, models } = inputFixture({ targetWindow: 275_000, usageTokens: null })
+  test("unknown usage: stays with a capacity-unknown warning", async () => {
+    const { input, context, models, notifications } = inputFixture({ targetWindow: 275_000, usageTokens: null })
     await input({ text: "/skill:03-work task", source: "interactive" }, context)
     expect(models).toEqual([])
-    // The input-hook fallback exit consumes the decision (notify + stop
-    // guidance); nothing remains pending.
-    expect(getPendingStageRouting()).toBeNull()
+    const warning = notifications.find(notification => notification.level === "warning")
+    expect(warning?.message).toContain("capacity unknown")
+    expect(warning?.message).toContain("staying on the current model")
   })
 
   test("missing getContextUsage counts as unknown usage", async () => {
-    const { input, context, models } = inputFixture({ omitUsage: true })
+    const { input, context, models, notifications } = inputFixture({ omitUsage: true })
     await input({ text: "/skill:03-work task", source: "interactive" }, context)
     expect(models).toEqual([])
-    expect(getPendingStageRouting()).toBeNull()
+    expect(notifications.some(notification => notification.level === "warning"
+      && notification.message.includes("capacity unknown")
+      && notification.message.includes("staying on the current model"))).toBe(true)
   })
 
   test("idempotent same-model path skips evaluation and records nothing", async () => {
@@ -328,137 +328,18 @@ describe("capacity-aware stage routing", () => {
     context.model.id = "target"
     await input({ text: "/skill:03-work task", source: "interactive" }, context)
     expect(models).toEqual([])
-    expect(getPendingStageRouting()).toBeNull()
   })
 
-  test("a later ok stage replaces stale pending routing from an earlier stage", async () => {
-    const { input, context, notifications } = inputFixture({ targetWindow: 275_000, usageTokens: 300_000 })
+  test("a later stage routes independently after an earlier stay", async () => {
+    const { input, context, models, notifications } = inputFixture({ targetWindow: 275_000, usageTokens: 300_000 })
     await input({ text: "/skill:03-work task", source: "interactive" }, context)
-    // No seeded handoff in this fixture: the decision downgrades to the safe
-    // fallback and is consumed by the input-hook exit (see test above).
-    expect(notifications.some(notification => notification.level === "warning")).toBe(true)
+    expect(models).toEqual([])
+    expect(notifications.some(notification => notification.level === "warning"
+      && notification.message.includes("staying on the current model"))).toBe(true)
+    // 链继续：下一个 stage 容量足够则正常切换，无 stale pending 概念。
     context.modelRegistry.find = (provider: string, id: string) => ({ provider, id, contextWindow: 1_000_000 })
     await input({ text: "/skill:04-review task", source: "interactive" }, context)
-    expect(getPendingStageRouting()).toBeNull()
-  })
-})
-
-type PruneBranchEntry = { id: string, message?: { role?: string } }
-
-describe("buildPruneBoundaryEntries", () => {
-  const branch: PruneBranchEntry[] = [
-    { id: "u1", message: { role: "user" } },
-    { id: "a1", message: { role: "assistant" } },
-    { id: "t1", message: { role: "toolResult" } },
-    { id: "u2", message: { role: "user" } },
-    { id: "a2", message: { role: "assistant" } },
-    { id: "t2", message: { role: "toolResult" } },
-  ]
-
-  test("omits complete turns before the boundary turn, keeping the first user turn", () => {
-    const result = buildPruneBoundaryEntries(
-      branch,
-      "u2",
-      { handoffPath: ".context/compound-engineering/handoffs/latest.md", stageKey: "03-work" },
-    )
-    expect(result.omitIds).toEqual(["a1", "t1"])
-    expect(result.omitIds).not.toContain("u1")
-    expect(result.omitIds).not.toContain("u2")
-  })
-
-  test("keeps the boundary turn and everything after it", () => {
-    const result = buildPruneBoundaryEntries(
-      branch,
-      "a2",
-      { handoffPath: ".context/compound-engineering/handoffs/latest.md", stageKey: "03-work" },
-    )
-    expect(result.omitIds).toEqual(["a1", "t1"])
-  })
-
-  test("omits nothing when the boundary is inside the first user turn", () => {
-    const result = buildPruneBoundaryEntries(
-      branch,
-      "a1",
-      { handoffPath: ".context/compound-engineering/handoffs/latest.md", stageKey: "03-work" },
-    )
-    expect(result.omitIds).toEqual([])
-  })
-
-  test("omits nothing when boundary is unknown or absent", () => {
-    const missing = buildPruneBoundaryEntries(
-      branch,
-      "does-not-exist",
-      { handoffPath: "h", stageKey: "03-work" },
-    )
-    const absent = buildPruneBoundaryEntries(
-      branch,
-      null,
-      { handoffPath: "h", stageKey: "03-work" },
-    )
-    expect(missing.omitIds).toEqual([])
-    expect(absent.omitIds).toEqual([])
-  })
-
-  test("entries before the first user message are never omitted", () => {
-    const withPreamble: PruneBranchEntry[] = [
-      { id: "meta0" },
-      ...branch,
-    ]
-    const result = buildPruneBoundaryEntries(
-      withPreamble,
-      "u2",
-      { handoffPath: "h", stageKey: "03-work" },
-    )
-    expect(result.omitIds).toEqual(["a1", "t1"])
-  })
-
-  test("custom message carries the handoff path and stage key", () => {
-    const result = buildPruneBoundaryEntries(
-      branch,
-      "u2",
-      { handoffPath: ".context/compound-engineering/handoffs/latest.md", stageKey: "03-work" },
-    )
-    expect(result.customMessage).toContain(".context/compound-engineering/handoffs/latest.md")
-    expect(result.customMessage).toContain("03-work")
-    expect(result.customMessage).toContain("Next Minimal Step")
-  })
-
-  test("omitted sets keep assistant and toolResult of the same turn together", () => {
-    const result = buildPruneBoundaryEntries(
-      branch,
-      "u2",
-      { handoffPath: "h", stageKey: "03-work" },
-    )
-    expect(result.omitIds).toContain("a1")
-    expect(result.omitIds).toContain("t1")
-    expect(result.omitIds.length % 2).toBe(0)
-  })
-})
-
-describe("buildFallbackBlockPayload", () => {
-  test("returns a deterministic block+terminate payload with cause and model ref", () => {
-    const payload = buildFallbackBlockPayload({
-      stageKey: "03-work",
-      kind: "fallback",
-      targetRef: { provider: "example", id: "target-model" },
-      cause: "target window unknown",
-    })
-    expect(payload.block).toBe(true)
-    expect(payload.terminate).toBe(true)
-    expect(payload.reason).toContain("03-work")
-    expect(payload.reason).toContain("example/target-model")
-    expect(payload.reason).toContain("target window unknown")
-    expect(payload.reason).toContain("stop")
-  })
-
-  test("reason points to the handoff location for continuation", () => {
-    const payload = buildFallbackBlockPayload({
-      stageKey: "03-work",
-      kind: "fallback",
-      targetRef: { provider: "example", id: "target-model" },
-      cause: "handoff validation failed",
-    })
-    expect(payload.reason).toContain(".context/compound-engineering/handoffs/latest.md")
+    expect(models).toEqual(["target"])
   })
 })
 
@@ -486,29 +367,5 @@ describe("internal model switch marker", () => {
     expect(isInternalModelSwitch()).toBe(true)
     endInternalModelSwitch()
     expect(isInternalModelSwitch()).toBe(false)
-  })
-})
-
-describe("evaluatePruneFit (pre-read conservative estimate)", () => {
-  const bigUser = { role: "user", content: "x".repeat(400_000) } as any
-  const smallUser = { role: "user", content: "short" } as any
-
-  test("fits when kept messages stay far below the window", () => {
-    expect(evaluatePruneFit([smallUser], "handoff pointer", 275_000)).toBe(true)
-  })
-
-  test("does not fit when kept messages exceed 85% of the window", () => {
-    expect(evaluatePruneFit([bigUser], "handoff pointer", 275_000)).toBe(false)
-  })
-
-  test("unknown window never fits", () => {
-    expect(evaluatePruneFit([smallUser], "handoff pointer", 0)).toBe(false)
-  })
-
-  test("estimateConservativeTokens takes the max of pi heuristic and JSON-length fallback", () => {
-    const message = { role: "user", content: "y".repeat(1_000) } as any
-    // JSON length ~1024 chars -> 0.75 ratio >= 768 tokens floor; the exact
-    // heuristic value is pi-internal, so assert the conservative lower bound.
-    expect(estimateConservativeTokens(message)).toBeGreaterThanOrEqual(768)
   })
 })

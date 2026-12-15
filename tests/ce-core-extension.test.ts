@@ -2913,14 +2913,6 @@ describe("compaction hooks", () => {
     expect(COMPACTION_FOCUS_INSTRUCTIONS).toContain("original request")
     expect(COMPACTION_FOCUS_INSTRUCTIONS).toContain("reason")
   })
-
-  test("registers session_before_compact as the post-prune compaction guard", () => {
-    // Supersedes the earlier "deliberately omitted" rationale: the guard
-    // cancels the first automatic compaction after a prune switch, rolls
-    // back to the larger-context model, and clears itself (one-shot).
-    const handlers = registerAndGetHandlers()
-    expect(handlers.has("session_before_compact")).toBe(true)
-  })
 })
 
 describe("public exports", () => {

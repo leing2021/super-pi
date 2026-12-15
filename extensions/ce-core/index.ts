@@ -18,18 +18,14 @@ import { filterReadOutput } from "./tools/read-output-filter"
 import { COMPACTION_FOCUS_INSTRUCTIONS } from "./tools/compaction-optimizer"
 import {
   applyStageStrategies,
-  armPendingPruneTransition,
-  buildFallbackBlockPayload,
-  clearPendingStageRouting,
   getLastRoutedStage,
-  getPendingStageRouting,
   handleModelSelectEvent,
   looksLikeFileCarrier,
   notifyRouting,
   parseStageSkillName,
   parseStageSkillPath,
 } from "./utils/stage-routing"
-import { registerPruneHandlers } from "./utils/context-pruning"
+import { handleChainContinuity } from "./utils/chain-continuity"
 
 /**
  * Module-level promise chain that serializes interactive `ask_user_question`
@@ -286,12 +282,6 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
     }
 
     await applyStageStrategies(pi, ctx, stageKey)
-    await armPendingPruneTransition(ctx)
-    const inputPending = getPendingStageRouting()
-    if (inputPending?.kind === "fallback") {
-      clearPendingStageRouting()
-      notifyRouting(ctx, inputPending.stageKey, buildFallbackBlockPayload(inputPending).reason, "warning")
-    }
 
     return { action: "continue" as const }
   })
@@ -313,14 +303,6 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
       return undefined
     }
     await applyStageStrategies(pi, ctx, stageKey)
-    await armPendingPruneTransition(ctx)
-    const pending = getPendingStageRouting()
-    if (pending?.kind === "fallback") {
-      clearPendingStageRouting()
-      const payload = buildFallbackBlockPayload(pending)
-      notifyRouting(ctx, pending.stageKey, payload.reason, "warning")
-      return payload
-    }
     return undefined
   })
 
@@ -331,11 +313,12 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
     return undefined
   })
 
-  registerPruneHandlers(pi)
-  // Chain continuity (compact-and-continue) rides the same
-  // session_before_compact handler inside registerPruneHandlers: the
-  // one-shot compaction guard and the chain-state injection are mutually
-  // exclusive branches of one serial handler (ADR-0002).
+  // Chain continuity (compact-and-continue, ADR-0002): the only
+  // session_before_compact handler since R3 retired the tiered-fallback
+  // compaction guard. A full compaction with a valid chain state is
+  // replaced by the deterministic chain-state block; otherwise it
+  // degrades honestly to pi's default summary.
+  pi.on("session_before_compact", (event, ctx) => handleChainContinuity(event, ctx))
 
   const artifactHelper = createArtifactHelperTool()
   const askUserQuestion = createAskUserQuestionTool()
@@ -767,9 +750,9 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
   // instructions being impossible) was superseded on 2026-12-14 by the
   // chain continuity requirement: a FULL compaction replacement with a
   // deterministic chain-state block is exactly what compact-and-continue
-  // needs — the `session_before_compact` handler inside
-  // `registerPruneHandlers` above hooks it now (via `handleChainContinuity`,
-  // ADR-0002, docs/adr/0002-session-before-compact-chain-state-block.md).
+  // needs — the `session_before_compact` hook above serves it via
+  // `handleChainContinuity`
+  // (ADR-0002, docs/adr/0002-session-before-compact-chain-state-block.md).
   pi.on("session_before_tree", async (_event, _ctx) => {
     return {
       customInstructions: COMPACTION_FOCUS_INSTRUCTIONS,

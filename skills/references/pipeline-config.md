@@ -11,11 +11,10 @@ Model routing is handled automatically by the ce-core extension, with two trigge
 
 On either trigger the extension:
 
-1. Records the stage start time (freshness baseline for handoff validation).
-2. Reads `.pi/settings.json` from the project root.
-3. Parses `modelStrategy[stageKey]` or falls back to `modelStrategy.default`.
-4. Runs the capacity-aware tiered routing (below).
-5. If switching fails, notifies the user and continues with the current model.
+1. Reads `.pi/settings.json` from the project root.
+2. Parses `modelStrategy[stageKey]` or falls back to `modelStrategy.default`.
+3. Runs binary capacity routing (below).
+4. If switching is unsafe, notifies the user and continues with the current model.
 
 No manual `/model` command is needed. The skill itself does not need to handle model switching.
 
@@ -23,18 +22,18 @@ Supported `modelStrategy` formats in `.pi/settings.json`:
 - Full reference: `"02-plan": "anthropic/claude-opus-4-1"`
 - Bare model id (reuses current provider): `"02-plan": "claude-opus-4-1"`
 
-### Capacity-aware tiered routing
+### Binary capacity routing
 
-Verified against 389 unit tests plus live-chain and real-TUI acceptance (fallback prompt visibility, ask_user_question selector, TDD chain, model switches, handoff fulfillment for 03-work and 05-learn). Remaining known limits (tracked, do not widen scope): compaction-guard live triggering depends on pi's internal threshold scheduling; terminate program-level determinism cannot be proven from session files; stage fulfillment for 01/02/04 is not yet live-verified. Before `setModel`, the extension compares actual context usage against the target model's declared window (never theoretical window size alone). Three tiers, in order:
+Before `setModel`, the extension compares actual context usage + reserve against the target model's declared window (never theoretical window size alone). Exactly two outcomes:
 
-1. **Fit check**: `actual usage + reserve ≤ target window` → switch normally, chain continues.
-2. **Prune (deterministic, loss-preserving)**: usage exceeds the target window and a validated stage handoff exists → at the turn boundary the extension omits earlier-stage entries from the model-visible context (session file keeps the full history; `/tree` can recover it), injects a handoff pointer, switches the model, and continues the chain in the same session. A one-shot guard cancels the first automatic compaction after the switch and rolls back to the larger-context model if usage estimates were optimistic.
-3. **Stop and switch window**: capacity unknown, handoff validation failed, or pruning impossible → the stage SKILL.md read is blocked before it enters model context, the agent loop stops, and the extension shows a switch-window prompt. No silent lossy compaction ever runs on the default path.
+1. **Fit**: `actual usage + reserve ≤ target window` → switch normally, chain continues.
+2. **Stay**: usage exceeds the target window, or capacity is unknown → keep the current model, emit a one-time warning (target model ref + usage numbers), chain continues. No pruning, no stop-and-switch-window, no compaction interference — context pressure is owned by chain continuity (compact-and-continue, ADR-0002).
+
+If it cannot switch, it does not switch: model routing is a preference, not an obligation (ADR-0003).
 
 Requirements and cautions:
 
-- Target models should declare `contextWindow` in `models.json`. Pi synthesizes 128000 for undeclared windows, so the declared value is trusted but every capacity-based switch (tier 1 and tier 2) arms the one-shot compaction guard: if the estimate was wrong, the first automatic compaction is cancelled and the larger-context model restored — no silent lossy compaction on the default path.
-- Tier 2 requires a handoff saved by the source stage per the contract below; the extension validates existence, freshness, stage-transition consistency (workflow identity is not checked — known limitation), and completeness before pruning. Freshness uses the source stage's start time, so cross-session resumes without an in-session source-stage routing fall to tier 3.
+- Target models should declare `contextWindow` in `models.json`. An undeclared window means capacity unknown → stay.
 - Manual `/model` selection during a stage locks that stage's model (the hook will not override it) and restores `modelStrategy` at the next stage boundary. To change models durably, edit `modelStrategy`. A manual switch that cannot hold the current context triggers an advisory warning; it is never blocked.
 
 ## Recommended pi settings

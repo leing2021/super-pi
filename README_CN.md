@@ -65,15 +65,14 @@ pi install npm:@leing2021/super-pi
 
 模型和思考深度自动切换——无需手动 `/model`。
 
-**容量感知分层路由**（要求 pi ≥ 1.0.2；已验证：389 单元测试 + 四轮 live 链路 + 真机 TUI 验收，覆盖 fallback 提示可见性、选择器交互、TDD 链路与 03-work/05-learn 的 handoff 履约。已知剩余限制（跟踪中）：guard live 触发依赖 pi 内部 threshold 调度；terminate 程序级确定性无法从 session 文件证明；01/02/04 阶段履约率未 live 验证）：切换前，扩展将实际上下文占用与目标模型声明的 `contextWindow` 比较（自定义 provider 需在 `models.json` 声明）。pi 对未声明窗口合成 128000，因此每次容量类切换——裁剪与正常——都会武装一次性 guard：取消其后的第一次自动 compaction 并回退大窗口模型，而不是静默摘要：
+**二值路由**（0.52.0 起，替代 0.46.0 的容量感知三层降级，裁决见 ADR-0003）：切换前，扩展将实际上下文占用 + 预留与目标模型声明的 `contextWindow` 比较（自定义 provider 需在 `models.json` 声明；未声明 = 容量未知）。判定只有两个结果：
 
-1. **放得下**（占用 + 预留 ≤ 窗口）→ 正常切换。
-2. **超窗且有校验通过的阶段 handoff** → 确定性裁剪：turn 边界处早期阶段条目从模型可见上下文省略（session 文件保留全史，`/tree` 可恢复），注入 handoff 指针，链路同 session 继续。一次性 guard 取消切换后首次 compaction，估算乐观时回退大窗口模型。
-3. **无法安全切换**（容量未知、handoff 无效/过期）→ 阶段 SKILL.md 的 read 在进入模型上下文前被 block，agent loop 停止，展示换窗提示。默认路径永不静默有损压缩。
+- **放得下**（占用 + 预留 ≤ 窗口）→ 正常切换。
+- **放不下或容量未知** → 不切：保持当前模型，发一次性 warning（含目标模型与占用数字），链继续。不为切换而裁剪上下文、不停机换窗、不干预已发生的压缩——上下文压力由链连续机制（compact-and-continue）接管。
 
-阶段内手动 `/model` 锁定该阶段（hook 不会覆盖）；下一个 stage 边界恢复 `modelStrategy`。切到装不下当前上下文的模型只产生建议性警告，永不 block。手动 `/compact` 永远放行（用户意图优先于回退 guard）。
+切不了就不切：模型路由是偏好，不是义务。
 
-已知限制：handoff 一致性校验只匹配阶段迁移，不校验 workflow 身份——同仓同阶段迁移的两个并发 workflow 共享 handoff。
+阶段内手动 `/model` 锁定该阶段（hook 不会覆盖）；下一个 stage 边界恢复 `modelStrategy`。手动切到装不下当前上下文的模型只产生建议性警告，永不 block。
 
 路由在两种情况下触发：显式 `/skill:` 命令，以及 agent 自主读取阶段 `SKILL.md` 时。直接键入的命令，与作为唯一 `pi -p @file` 参数首行的同一命令，都会触发路由；该载体形态只在会话首条 user 输入时生效，后续附件（含 `/skill:` 示例文本的文档）永远不路由。若未配置策略，路由不做任何事——不会碰当前会话模型。项目级配置优先；缺失的键回退到全局 `~/.pi/agent/settings.json`。
 

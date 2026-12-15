@@ -4,14 +4,9 @@ import path from "node:path"
 import { normalizeSlug } from "../utils/name-utils"
 import {
   handoffDir,
-  hasMeaningfulArray,
-  hasMeaningfulRecord,
-  isMeaningfulStage,
   latestHandoffPath,
   readState,
   resolveRepoPath,
-  sectionHasMeaningfulContent,
-  toPublicHandoffPath,
   toRepoRelative,
   validateContextHandoff,
   writeState,
@@ -256,117 +251,6 @@ function buildDefaultHandoffMarkdown(input: {
     `- ${nextMinimalStep}`,
     "",
   ].join("\n")
-}
-
-export interface PruneStageTransition {
-  fromStage: string
-  toStage: string
-  /** Stage start time (ISO 8601). Freshness baseline for the handoff. */
-  boundaryTimestamp: string
-  /** Owning session id of the pruning workflow; undefined means unverifiable. */
-  expectedSessionId?: string
-}
-
-export interface PruneHandoffValidation {
-  pass: boolean
-  reason: string
-  checks: Array<{ name: string, passed: boolean, reason: string }>
-}
-
-function pruneCheck(name: string, passed: boolean, reason: string): { name: string, passed: boolean, reason: string } {
-  return { name, passed, reason }
-}
-
-/**
- * Deterministic four-dimension validation before context pruning:
- * existence (state + markdown), freshness (against the source stage start),
- * consistency (workflow ownership via session id plus stage-transition
- * match; a handoff from a different concurrent workflow or one whose
- * ownership cannot be confirmed fails validation -- never prune on it),
- * integrity (recall, continuation, and artifact evidence --
- * the handoff becomes the sole context carrier after pruning, so artifact
- * evidence is required here, stricter than the tool-level `validate`).
- */
-export async function validateHandoffForPruning(
-  repoRoot: string,
-  transition: PruneStageTransition,
-): Promise<PruneHandoffValidation> {
-  const checks: PruneHandoffValidation["checks"] = []
-
-  const state = await readState(repoRoot)
-  const hasState = state !== null
-  checks.push(pruneCheck("state_exists", hasState, hasState ? "Found context-state.json" : "No context-state.json found"))
-
-  let markdown = ""
-  let markdownResolvedFromState = false
-  if (state?.latestHandoffPath) {
-    const absolutePath = resolveRepoPath(repoRoot, state.latestHandoffPath)
-    if (existsSync(absolutePath)) {
-      markdown = await readFile(absolutePath, "utf8")
-      markdownResolvedFromState = markdown.trim().length > 0
-    }
-  }
-  checks.push(pruneCheck(
-    "handoff_exists",
-    markdownResolvedFromState,
-    markdownResolvedFromState ? `Found handoff markdown at ${state?.latestHandoffPath}` : "No handoff markdown resolvable from state",
-  ))
-
-  const updatedAtMs = Date.parse(state?.updatedAt ?? "")
-  const boundaryMs = Date.parse(transition.boundaryTimestamp)
-  const fresh = Number.isFinite(updatedAtMs) && Number.isFinite(boundaryMs) && updatedAtMs >= boundaryMs
-  checks.push(pruneCheck(
-    "freshness",
-    fresh,
-    fresh ? `State updated at ${state?.updatedAt} is at or after the stage boundary` : "State is not at or after the stage boundary",
-  ))
-
-  const workflowMatch = hasState
-    && typeof state?.sessionId === "string"
-    && state.sessionId.length > 0
-    && state.sessionId === transition.expectedSessionId
-  checks.push(pruneCheck(
-    "workflow_ownership",
-    workflowMatch,
-    workflowMatch
-      ? "State belongs to the requesting workflow session"
-      : "State does not belong to the requesting workflow session (no or different session id)",
-  ))
-
-  const stageMatch = hasState
-    && state?.currentStage === transition.fromStage
-    && state?.nextStage === transition.toStage
-  checks.push(pruneCheck(
-    "stage_transition_match",
-    stageMatch,
-    stageMatch
-      ? `State matches transition ${transition.fromStage} -> ${transition.toStage}`
-      : `State stages (${state?.currentStage} -> ${state?.nextStage ?? "unknown"}) do not match transition ${transition.fromStage} -> ${transition.toStage}`,
-  ))
-
-  const hasCurrentTruth = hasState && hasMeaningfulArray(state?.currentTruth ?? [])
-  const hasCurrentTask = markdownResolvedFromState && sectionHasMeaningfulContent(markdown, "Current Task")
-  const recallPass = hasCurrentTruth || hasCurrentTask
-  const hasNextStage = hasState && isMeaningfulStage(state?.nextStage)
-  const hasNextMinimalStep = markdownResolvedFromState && sectionHasMeaningfulContent(markdown, "Next Minimal Step")
-  const continuationPass = hasNextStage || hasNextMinimalStep
-  const artifactPass = hasState && (hasMeaningfulArray(state?.activeFiles ?? []) || hasMeaningfulRecord(state?.artifacts ?? {}))
-  const integrityPass = recallPass && continuationPass && artifactPass
-  checks.push(pruneCheck(
-    "integrity",
-    integrityPass,
-    integrityPass
-      ? "Recall, continuation, and artifact evidence present"
-      : "Handoff lacks recall/continuation/artifact evidence "
-        + `(recall=${recallPass}, continuation=${continuationPass}, artifact=${artifactPass})`,
-  ))
-
-  const firstFailure = checks.find(check => !check.passed)
-  return {
-    pass: firstFailure === undefined,
-    reason: firstFailure?.reason ?? "all pruning validation checks passed",
-    checks,
-  }
 }
 
 export function createContextHandoffTool() {
