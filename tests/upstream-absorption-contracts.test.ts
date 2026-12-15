@@ -288,8 +288,8 @@ describe("upstream absorption contracts", () => {
 
     // ⑤ Ripple (user ruling Q2): repo review criteria sync to behavior-first
     const agents = readFileSync(path.join(repoRoot, "AGENTS.md"), "utf8")
-    expect(agents).toContain("可验证行为缺失对应测试")
-    expect(agents).not.toContain("测试覆盖率低于 80%")
+    expect(agents).toContain("Verifiable behavior without corresponding tests")
+    expect(agents).not.toContain("coverage below 80%")
     const codeReview = readFileSync(
       path.join(repoRoot, "rules", "common", "code-review.md"),
       "utf8",

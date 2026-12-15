@@ -24,9 +24,9 @@ Built with TypeScript, tested with Bun test runner, published to npm as `@leing2
 bun test              # Run all tests
 ```
 
-上游升级跟进（pi 升级对齐 / mattpocock 吸收扫描）：`/skill:super-pi-upstream-sync`（流程与节奏见该 skill；术语表规范名为 `GLOSSARY.md`，0.44.0 起）
+Upstream sync (pi upgrade alignment / mattpocock absorption scan): `/skill:super-pi-upstream-sync` (process and cadence live in that skill; the canonical glossary is `GLOSSARY.md`, since 0.44.0).
 
-模型路由：ce-core 二值路由（0.52.0 起，ADR-0003）——切不了就不切（保持当前模型 + 一次性 warning + 链继续）；tier2 裁剪 / tier3 停机 / compaction guard / 四维 handoff 校验已退役，重引入会被 `tests/ce-core-extension.unit3.test.ts` 的 interference-replay 锚证伪。
+Model routing: ce-core binary routing (since 0.52.0, ADR-0003) — if the switch cannot be made, do not switch (keep the current model + one-time warning + chain continues). tier2 trimming / tier3 shutdown / compaction guard / four-dimension handoff validation are retired; reintroducing them will be falsified by the interference-replay anchor in `tests/ce-core-extension.unit3.test.ts`.
 
 ## Architecture
 
@@ -52,62 +52,62 @@ docs/            # Documentation and assets
 
 ### Priority Levels
 
-Codex 使用以下优先级分级审核所有 PR：
+All PRs are reviewed using the following priority levels:
 
-| Priority | Label | 含义 | 处理 |
-|----------|-------|------|------|
-| **P0** | 🔴 阻断 | 安全漏洞、逻辑错误、数据丢失风险 | 必须修复，阻止合并 |
-| **P1** | 🟡 重要 | 缺失测试、错误处理不当、性能问题 | 强烈建议修复 |
-| **P2** | 🟢 建议 | 代码风格、可读性、命名优化 | 酌情处理 |
+| Priority | Label | Meaning | Action |
+|----------|-------|---------|--------|
+| **P0** | 🔴 Block | Security vulnerabilities, logic errors, data loss risk | Must fix; blocks merge |
+| **P1** | 🟡 Important | Missing tests, improper error handling, performance issues | Strongly recommended to fix |
+| **P2** | 🟢 Suggestion | Code style, readability, naming improvements | Fix at discretion |
 
-### P0 — 必须标记（Block）
+### P0 — Must flag (Block)
 
-- 安全漏洞：XSS、SQL injection、auth bypass、hardcoded secrets
-- 逻辑错误：off-by-one、null/undefined 未处理、race condition
-- 数据丢失风险：删除操作无确认、不可逆变更无备份机制
-- 破坏性变更未标记 `BREAKING CHANGE`
-- 引入未经 source-driven verification 的框架 API 用法
-- `bun test` 无法通过
-- 违反 stop-the-line 规则：发现失败后继续添加功能
+- Security vulnerabilities: XSS, SQL injection, auth bypass, hardcoded secrets
+- Logic errors: off-by-one, unhandled null/undefined, race conditions
+- Data loss risk: deletion without confirmation, irreversible changes without a backup mechanism
+- Breaking changes not marked with `BREAKING CHANGE`
+- Framework API usage introduced without source-driven verification
+- `bun test` does not pass
+- stop-the-line violations: adding features after a failure is found
 
-### P1 — 建议标记（Important）
+### P1 — Should flag (Important)
 
-- 新功能缺失对应测试
-- 可验证行为缺失对应测试（覆盖率作参考信号，非门禁；见 rules/common/testing.md）
-- 缺失或错误的错误处理（空 catch、吞掉异常）
-- 函数超过 50 行或文件超过 800 行
-- 嵌套层级超过 4 层
-- 缺失 public API 的 JSDoc/TSDoc 注释
-- 变更影响 `skills/` 下的 skill 注册或触发条件但未更新对应测试
+- New features without corresponding tests
+- Verifiable behavior without corresponding tests (coverage is a reference signal, not a gate; see rules/common/testing.md)
+- Missing or incorrect error handling (empty catch, swallowed exceptions)
+- Functions over 50 lines or files over 800 lines
+- Nesting deeper than 4 levels
+- Missing JSDoc/TSDoc for public APIs
+- Changes affecting skill registration or trigger conditions under `skills/` without updating the corresponding tests
 
-### P2 — 可选标记（Suggestion）
+### P2 — Optional to flag (Suggestion)
 
-- 命名不够清晰或不符合项目约定
-- 代码可读性改进（提取变量、简化条件表达式）
-- 性能微优化（减少不必要的拷贝、缓存计算结果）
-- 注释可以更精确
+- Unclear naming or naming that violates project conventions
+- Readability improvements (extracting variables, simplifying conditionals)
+- Performance micro-optimizations (avoiding unnecessary copies, caching computed results)
+- Comments that could be more precise
 
-### 不应标记
+### Do not flag
 
-- TODO 注释（除非引入了风险）
-- 缺失内部/private 函数的文档
-- 已有充分测试的代码要求更多测试
-- 与本次变更无关的历史代码问题
-- 纯主观的风格偏好（无功能影响）
+- TODO comments (unless they introduce risk)
+- Missing documentation for internal/private functions
+- Demanding more tests for already well-tested code
+- Pre-existing issues unrelated to the current change
+- Purely subjective style preferences (no functional impact)
 
-### 审核语言
+### Review Language
 
-- 审核评论使用**中文**
-- 代码示例和引用保持英文
-- 技术术语保持英文原文（如 TDD、RED/GREEN/REFACTOR、checkpoint）
+- Review comments are written in **Chinese**
+- Code examples and references stay in English
+- Technical terms stay in English (e.g. TDD, RED/GREEN/REFACTOR, checkpoint)
 
-### 审核行为要求
+### Review Conduct Requirements
 
-- 每条建议必须**引用具体代码行**
-- 建议必须给出**具体修复方案**，而非只描述问题
-- 对 TypeScript 项目特别关注：类型安全、严格模式合规、any 类型使用
-- 对 `skills/` 目录特别关注：skill 注册格式、触发条件准确性、SKILL.md frontmatter 完整性
-- 对 `rules/` 目录特别关注：规则的可执行性和明确性
+- Every finding must **cite the specific code lines**
+- Findings must provide a **concrete fix**, not just describe the problem
+- For TypeScript, pay special attention to: type safety, strict-mode compliance, `any` usage
+- For `skills/`, pay special attention to: skill registration format, trigger condition accuracy, SKILL.md frontmatter completeness
+- For `rules/`, pay special attention to: rule actionability and clarity
 
 ## Commit Convention
 
