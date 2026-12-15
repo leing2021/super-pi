@@ -41,12 +41,12 @@ function emptyCategory(): WorkflowCategoryState {
   return { count: 0, latest: null }
 }
 
-function scanDir(dirPath: string): WorkflowCategoryState {
+function scanDir(dirPath: string, collector: (dir: string) => string[] = collectFiles): WorkflowCategoryState {
   if (!existsSync(dirPath)) {
     return emptyCategory()
   }
 
-  const files = collectFiles(dirPath)
+  const files = collector(dirPath)
 
   if (files.length === 0) {
     return emptyCategory()
@@ -73,6 +73,37 @@ function collectFiles(dirPath: string): string[] {
       if (entry.isDirectory()) {
         results.push(...collectFiles(fullPath))
       } else if (entry.isFile()) {
+        results.push(fullPath)
+      }
+    }
+  } catch {
+    // Directory not readable, treat as empty
+  }
+
+  return results
+}
+
+const PLAN_DATE_PREFIX_RE = /^\d{4}-\d{2}-\d{2}/
+
+/**
+ * Active plans only: `done` plans are physically moved into `archive/`, so
+ * the archive subtree must never surface as `latest`; files without a date
+ * prefix (README, notes) are not plans. Other categories keep recursive
+ * scanning — their subdirectories are meaningful (solution categories).
+ */
+function collectActivePlanFiles(dirPath: string): string[] {
+  const results: string[] = []
+
+  try {
+    const entries = readdirSync(dirPath, { withFileTypes: true })
+
+    for (const entry of entries) {
+      const fullPath = path.join(dirPath, entry.name)
+
+      if (entry.isDirectory()) {
+        if (entry.name === "archive") continue
+        results.push(...collectActivePlanFiles(fullPath))
+      } else if (entry.isFile() && PLAN_DATE_PREFIX_RE.test(entry.name)) {
         results.push(fullPath)
       }
     }
@@ -137,7 +168,7 @@ export function createWorkflowStateTool() {
 
       return {
         brainstorms: scanDir(path.join(repoRoot, "docs", "brainstorms")),
-        plans: scanDir(path.join(repoRoot, "docs", "plans")),
+        plans: scanDir(path.join(repoRoot, "docs", "plans"), collectActivePlanFiles),
         solutions: scanDir(path.join(repoRoot, "docs", "solutions")),
         runs: scanDir(path.join(repoRoot, ".context", "compound-engineering")),
         context: readContextState(repoRoot),

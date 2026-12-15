@@ -443,7 +443,7 @@ describe("workflow_state", () => {
     expect(result.solutions.latest).toContain("npm-publish")
   })
 
-  test("picks the most recent artifact as latest", async () => {
+  test("plans.latest picks the most recent artifact as latest", async () => {
     const repoRoot = "/tmp/pi-ce-ws-multi"
     const planDir = path.join(repoRoot, "docs", "plans")
     await mkdir(planDir, { recursive: true })
@@ -455,6 +455,65 @@ describe("workflow_state", () => {
 
     expect(result.plans.count).toBe(2)
     expect(result.plans.latest).toBe("2026-04-17-new-plan.md")
+  })
+
+  test("plans.latest ignores the archive subtree and noise files", async () => {
+    const repoRoot = "/tmp/pi-ce-ws-archive-mixed-${Date.now()}"
+    const planDir = path.join(repoRoot, "docs", "plans")
+    const archiveDir = path.join(planDir, "archive")
+    await mkdir(archiveDir, { recursive: true })
+    await writeFile(path.join(archiveDir, "2026-04-01-old-plan.md"), "old")
+    await writeFile(path.join(archiveDir, "README.md"), "index")
+    await writeFile(path.join(planDir, "2026-12-10-new-plan.md"), "new")
+    await writeFile(path.join(planDir, "notes.md"), "noise")
+
+    const tool = createWorkflowStateTool()
+    const result = await tool.execute({ repoRoot })
+
+    expect(result.plans.count).toBe(1)
+    expect(result.plans.latest).toBe("2026-12-10-new-plan.md")
+  })
+
+  test("plans.latest is null when only archived plans exist", async () => {
+    const repoRoot = "/tmp/pi-ce-ws-archive-only-${Date.now()}"
+    const archiveDir = path.join(repoRoot, "docs", "plans", "archive")
+    await mkdir(archiveDir, { recursive: true })
+    await writeFile(path.join(archiveDir, "2026-04-01-old-plan.md"), "old")
+
+    const tool = createWorkflowStateTool()
+    const result = await tool.execute({ repoRoot })
+
+    expect(result.plans.count).toBe(0)
+    expect(result.plans.latest).toBeNull()
+  })
+
+  test("plans.latest picks the newest active plan among several", async () => {
+    const repoRoot = "/tmp/pi-ce-ws-active-multi-${Date.now()}"
+    const planDir = path.join(repoRoot, "docs", "plans")
+    await mkdir(planDir, { recursive: true })
+    await writeFile(path.join(planDir, "2026-04-17-mid-plan.md"), "a")
+    await writeFile(path.join(planDir, "2026-12-10-newest-plan.md"), "b")
+    await writeFile(path.join(planDir, "2026-06-01-older-plan.md"), "c")
+
+    const tool = createWorkflowStateTool()
+    const result = await tool.execute({ repoRoot })
+
+    expect(result.plans.count).toBe(3)
+    expect(result.plans.latest).toBe("2026-12-10-newest-plan.md")
+  })
+
+  test("plans scan skips files without a date prefix", async () => {
+    const repoRoot = "/tmp/pi-ce-ws-noise-${Date.now()}"
+    const planDir = path.join(repoRoot, "docs", "plans")
+    await mkdir(planDir, { recursive: true })
+    await writeFile(path.join(planDir, "notes.md"), "noise")
+    await writeFile(path.join(planDir, "2026-12-10-real-plan.md"), "plan")
+
+    const tool = createWorkflowStateTool()
+    const result = await tool.execute({ repoRoot })
+
+    expect(result.plans.count).toBe(1)
+    expect(result.plans.latest).toBe("2026-12-10-real-plan.md")
   })
 
   // --- Unit 3: workflow_state.context runtime-state discovery ---

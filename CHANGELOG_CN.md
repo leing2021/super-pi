@@ -1,5 +1,14 @@
 # 更新日志
 
+### 0.51.1 — 减法轮 R2：正确性修复——workflow_state 导航、F1 判别锚、README 诚实化
+
+第二轮减法，正确性批次（范围裁决：面向行为的工具移除缓议 R3，前置为调用点有效性分析）。隔离评审 0 high / 0 moderate / 2 low——两条 low 均已当轮修复（scanDir collector 参数化；Date.now 测试隔离）。`bun test` 413 pass / 0 fail，`tsc --noEmit` 干净。
+
+- **workflow_state 导航修复**（`extensions/ce-core/tools/workflow-state.ts`）：`plans.latest`/`plans.count` 只扫描活跃计划——跳过 `archive/` 子树，文件须带 `YYYY-MM-DD` 日期前缀。此前字典序扫描在本仓把 `docs/plans/archive/README.md` 当最新计划（49 文件），污染 `06-next` 推荐。其余类目保持递归扫描（solution 子类目有意义）。新增四测试：混合归档+活跃、仅归档（latest 为 null）、多活跃取最新、噪音文件排除。
+- **R1-F1 判别锚**（`tests/skill-contracts.test.ts`）：R1 措辞获得守护——正锚 `infer the mode` / `no mode-selection menu` / `Prefer a recommended answer`，负锚 `determine mode via` / `Skip question if mode` / `blocking violation`（01 与 02）。逐锚对 `bb3970a` 证伪（正锚 0 命中、负锚 ≥1）；mutation 抽查证实判别力（破坏措辞即变红）。证伪基线纠正已记录：计划原写 `cfbc40a`，但该提交已含 R1 措辞——真基线是 `bb3970a`（被守护变更进入之前的状态）。
+- **README 诚实化**（`README.md`、`README_CN.md`）：自相矛盾的 token 数字（~4,200 vs ~4,130）统一为 ~4,130，显式标注「v0.24.0 测量、未重测；当时 14 个 CE 工具、现在 12 个」；详情链接改指 `./public/token-cost-evaluation.md`，替换 gitignored `docs/` 路径（GitHub 死链）。
+- **评审文档**（`skills/04-review/references/reviewer-selection.md`）：spec-reviewer 移出「routed by review_router」节——review_router 工具没有 spec 规则；spec 轴由 04-review 工作流经 spec-source-detection 决定。内容原文保留。
+
 ### 0.51.0 — 减法轮 R1：brainstorm 模式默认推断；推荐答案降为建议式指引
 
 连续五个吸收轮（0.44.0–0.50.0）后，首次对自有存量做删除轮。按铁律 3 以证据门禁：两臂 headless 探针组（基线 `bb3970a` vs 候选，12 次，固定模型）+ 既有全量测试；B 项（容量分层历史审计）以本地一次性报告交付，非运行时变更。

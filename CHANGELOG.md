@@ -1,5 +1,14 @@
 # Changelog
 
+### 0.51.1 — subtraction round R2: correctness fixes — workflow_state navigation, F1 discriminating anchors, README honesty
+
+Second deletion round, correctness batch (scope ruling: behavior-facing tool removals deferred to R3 pending a call-site effectiveness analysis). Isolated review: 0 high / 0 moderate / 2 low — both low findings fixed in-round (scanDir collector parameterization; test isolation via Date.now). `bun test` 413 pass / 0 fail, `tsc --noEmit` clean.
+
+- **workflow_state navigation fix** (`extensions/ce-core/tools/workflow-state.ts`): `plans.latest`/`plans.count` now scan active plans only — the `archive/` subtree is skipped and files require a `YYYY-MM-DD` date prefix. Previously the lexicographic scan surfaced `docs/plans/archive/README.md` as the latest plan on this repo (49 files), poisoning `06-next` recommendations. Other categories keep recursive scanning (solution subcategories are meaningful). Four new tests: mixed archive+active, archive-only (latest null), multi-active newest-wins, noise-file exclusion.
+- **R1-F1 discriminating anchors** (`tests/skill-contracts.test.ts`): the R1 wording is now guarded — positive anchors `infer the mode` / `no mode-selection menu` / `Prefer a recommended answer`, negative anchors `determine mode via` / `Skip question if mode` / `blocking violation` (01 and 02). Every anchor falsified against `bb3970a` (positives 0 hits, negatives ≥1); mutation spot-checks confirm discriminating power (breaking the wording turns the anchors red). Falsification-base correction recorded: the plan named `cfbc40a` as base, which already contains the R1 wording — true baseline is `bb3970a`, the state before the guarded change entered.
+- **README honesty** (`README.md`, `README_CN.md`): the contradictory token figures (~4,200 vs ~4,130) are unified at ~4,130 with an explicit "measured at v0.24.0, not re-measured; 12 CE tools now vs 14 then" annotation; the detailed-evaluation links now point to `./public/token-cost-evaluation.md` instead of the gitignored `docs/` path (dead link on GitHub).
+- **Reviewer docs** (`skills/04-review/references/reviewer-selection.md`): spec-reviewer moved out of the "routed by review_router" section — the review_router tool has no spec rule; the spec axis is decided by the 04-review workflow via spec-source-detection. Content preserved verbatim.
+
 ### 0.51.0 — subtraction round R1: brainstorm mode inference by default; recommended answers become advisory guidance
 
 First deletion round against super-pi's own inventory after five consecutive absorption rounds (0.44.0–0.50.0). Evidence-gated per Iron Law 3: a two-arm headless probe battery (baseline `bb3970a` vs candidate, 12 runs, fixed model) plus the pre-existing full suite; the B-item (capacity-tier history audit) ships as a local one-off report, not a runtime change.

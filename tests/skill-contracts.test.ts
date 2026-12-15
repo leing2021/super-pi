@@ -100,6 +100,14 @@ describe("skill package contracts", () => {
     expect(content).toContain("implementation details")
     expect(content).toContain("✓ 推荐")
     expect(content.toLowerCase()).toContain("recommended answer")
+    // R1-F1 anchors: guard the subtraction-round wording itself. Falsified
+    // against bb3970a (pre-R1): positive anchors 0 hits, negative ≥1.
+    expect(content).toContain("infer the mode")
+    expect(content).toContain("no mode-selection menu")
+    expect(content).not.toContain("determine mode via")
+    expect(content).not.toContain("Skip question if mode")
+    expect(content).toContain("Prefer a recommended answer")
+    expect(content).not.toContain("blocking violation")
     expect(template).toContain("Requirements")
     expect(template).toContain("Success criteria")
     expect(handoff).toContain("02-plan")
@@ -149,6 +157,9 @@ describe("skill package contracts", () => {
     expect(handoff).toContain("03-work")
     expect(content).toContain("✓ 推荐")
     expect(content.toLowerCase()).toContain("recommended answer")
+    // R1-F1 anchor: recommendation is advisory now, never a blocking gate.
+    expect(content).toContain("Prefer a recommended answer")
+    expect(content).not.toContain("blocking violation")
     expect(content).toContain("CEO Review")
     expect(content.toLowerCase()).toContain("change scale")
   })

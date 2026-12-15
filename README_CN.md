@@ -133,7 +133,7 @@ Super Pi 不是 fork，也不是 wrapper。它从下面这些项目中提取有�
 
 ## Token 消耗
 
-新对话开销: **~4,130 tokens** (200K 上下文的 2.1%)。
+新对话开销: **~4,130 tokens** (200K 上下文的 2.1%)。测量基于 v0.24.0，此后未重测——当前构建为 12 个 CE 工具（测量时 14 个），该数字应作数量级参考而非当前精确值。
 
 | 组件 | Tokens |
 |------|--------|
@@ -143,7 +143,7 @@ Super Pi 不是 fork，也不是 wrapper。它从下面这些项目中提取有�
 
 按需加载:只加载当前需要的 skills。
 
-详细评估 → [docs/token-cost-evaluation.md](docs/token-cost-evaluation.md)（包含 per-skill 详细分解和测量方法）
+详细评估 → [public/token-cost-evaluation.md](./public/token-cost-evaluation.md)（包含 per-skill 详细分解和测量方法）
 
 ---
 

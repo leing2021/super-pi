@@ -29,7 +29,7 @@ pi install npm:@leing2021/super-pi
 - **TDD enforcement** — every unit follows RED → GREEN → REFACTOR with hard gates
 - **Evidence-first review** — auto-assigned reviewers across five axes, autofix loop, and isolated spawn (fresh session, no author bias)
 - **Knowledge compounding** — solved problems become searchable solution artifacts
-- **Token-efficient** — ~4,200 tokens new-conversation overhead; progressive loading
+- **Token-efficient** — ~4,130 tokens new-conversation overhead (v0.24.0 measured); progressive loading
 
 ---
 
@@ -176,7 +176,7 @@ Units run without pauses between them; report once at completion. Exactly four v
 
 ## Token Cost
 
-New conversation overhead: **~4,130 tokens** (2.1% of 200K context).
+New conversation overhead: **~4,130 tokens** (2.1% of 200K context). Measured at v0.24.0 and not re-measured since — the current build has 12 CE tools vs 14 at measurement time, so treat the number as an order-of-magnitude reference, not a current exact figure.
 
 | Component | Tokens |
 |-----------|--------|
@@ -186,7 +186,7 @@ New conversation overhead: **~4,130 tokens** (2.1% of 200K context).
 
 Progressive loading: only needed skills loaded on-demand.
 
-See [docs/token-cost-evaluation.md](docs/token-cost-evaluation.md) for detailed per-skill breakdown and measurement methodology.
+See [public/token-cost-evaluation.md](./public/token-cost-evaluation.md) for detailed per-skill breakdown and measurement methodology.
 
 ---
 
