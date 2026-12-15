@@ -26,6 +26,8 @@ bun test              # Run all tests
 
 上游升级跟进（pi 升级对齐 / mattpocock 吸收扫描）：`/skill:super-pi-upstream-sync`（流程与节奏见该 skill；术语表规范名为 `GLOSSARY.md`，0.44.0 起）
 
+模型路由：ce-core 二值路由（0.52.0 起，ADR-0003）——切不了就不切（保持当前模型 + 一次性 warning + 链继续）；tier2 裁剪 / tier3 停机 / compaction guard / 四维 handoff 校验已退役，重引入会被 `tests/ce-core-extension.unit3.test.ts` 的 interference-replay 锚证伪。
+
 ## Architecture
 
 ```
