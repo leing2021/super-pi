@@ -723,6 +723,20 @@ describe("skill package contracts", () => {
       expect(content).toMatch(/Rules applied|rules applied/)
     }
 
+    // Single-source execution protocol: Core rule is a pointer to the Workflow step (dedup 2026-12-16)
+    const workSkill = readFileSync(path.join(repoRoot, "skills", "03-work", "SKILL.md"), "utf8")
+    const reviewSkill = readFileSync(path.join(repoRoot, "skills", "04-review", "SKILL.md"), "utf8")
+    expect(reviewSkill).toContain("Load project rules per Workflow step 3 — **no manifest, no findings**")
+    expect(workSkill).toContain("Load project rules per Workflow step 2 — **no manifest, no implementation**")
+    // Old duplicated execution detail in Core rules must stay gone
+    expect(reviewSkill).not.toContain("detailed in Workflow step 3)")
+    expect(workSkill).not.toContain("(map in Workflow step 2)")
+    // Stale overlay drift (React/React Native without vue) must not reappear in Core rules
+    expect(reviewSkill).not.toContain("React/React Native projects")
+    expect(workSkill).not.toContain("React/React Native projects")
+    // Fallback semantic survived the move into Workflow step 3
+    expect(reviewSkill).toContain("missing (fell back to common)")
+
     // 04-review consumes a per-language review checklist; typescript must ship one
     const tsChecklist = readFileSync(
       path.join(repoRoot, "rules", "typescript", "review-checklist.md"),
