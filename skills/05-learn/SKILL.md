@@ -1,11 +1,12 @@
 ---
 name: 05-learn
-description: "Capture solved problems as searchable solution artifacts. Use after a workflow loop completes or a non-trivial problem is solved."
+description: "Capture solved problems as searchable solution artifacts. Use when the user explicitly asks to capture or persist a solution, or when chained from 04-review. Not for every bug you fix."
+disable-model-invocation: true
 ---
 
 # Learn
 
-Use this skill after solving a problem so the repository gains a reusable learning in `docs/solutions/`.
+Use this skill when the user explicitly asks to capture or persist a solution, or when chained from 04-review — so the repository gains a reusable learning in `docs/solutions/`. Not for every bug you fix.
 
 See [shared pipeline instructions](../references/pipeline-config.md) for model routing and pipeline behavior.
 

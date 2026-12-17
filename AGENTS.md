@@ -17,6 +17,7 @@ Built with TypeScript, tested with Bun test runner, published to npm as `@leing2
 - Language: TypeScript (strict)
 - Test: `bun test`
 - Publish: `npm publish` via GitHub Actions on tag push
+- Remotes: `origin` = github (public tree only — `docs/` + `GLOSSARY.md` are gitignored **by design**); `internal` = the private full-archive remote. A pre-push hook auto-snapshots the full working tree (including ignored paths) to `internal/full` on every origin push. Do not warn that `docs/` is untracked — it is archived automatically.
 
 ## Key Commands
 

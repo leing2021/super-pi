@@ -1,6 +1,7 @@
 ---
 name: 03-work
 description: "Execute plan units with TDD enforcement and checkpoint resume. Use when a plan path is ready for implementation."
+disable-model-invocation: true
 ---
 
 # Work

@@ -1,11 +1,12 @@
 ---
 name: 01-brainstorm
-description: "Discover requirements through structured multi-round dialog. Use when the request is ambiguous, needs discovery, or describes a new idea/product."
+description: "Discover requirements through structured multi-round dialog. Use when the user explicitly wants to explore requirements or discover a new idea/product. Not for tasks that merely lack detail - ask a clarifying question instead."
+disable-model-invocation: true
 ---
 
 # Brainstorm
 
-Use this skill when the request is ambiguous, needs requirements discovery, or the user describes a new idea/product.
+Use this skill when the user explicitly wants requirements discovery, or describes a new idea/product to explore. A task that merely lacks detail is not a brainstorm trigger — ask a clarifying question instead.
 
 See [shared pipeline instructions](../references/pipeline-config.md) for model routing and pipeline behavior.
 

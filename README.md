@@ -24,7 +24,7 @@ pi install npm:@leing2021/super-pi
 
 ## Highlights
 
-- **Five-step loop** — brainstorm → plan → work → review → learn, with automatic skill routing
+- **Five-step loop** — brainstorm → plan → work → review → learn, with automatic in-session chaining (explicit `/skill:` entry)
 - **Checkpoint resume** — interrupted? Resume from the exact unit you left off
 - **TDD enforcement** — every unit follows RED → GREEN → REFACTOR with hard gates
 - **Evidence-first review** — auto-assigned reviewers across five axes, autofix loop, and isolated spawn (fresh session, no author bias)
@@ -80,7 +80,7 @@ You: /skill:03-work docs/plans/plan.md
 | **06-next** | Next-step recommendation + workflow status | `workflow_state` |
 | **07-worktree** | Isolated git worktree development | `worktree_manager` |
 
-> **Auto-chaining:** stages run in-session once their gate passes — requirements approval (01→02) and the work gate (02→03) are the only prompts; 05-learn ends the pipeline with a final summary. `07-worktree` runs only on explicit `/skill:07-worktree`.
+> **Auto-chaining:** enter the loop with an explicit `/skill:` command — stages then run in-session once their gate passes; requirements approval (01→02) and the work gate (02→03) are the only prompts; 05-learn ends the pipeline with a final summary. Pipeline skills never load via automatic model selection (ADR-0004); `07-worktree` runs only on explicit `/skill:07-worktree`.
 
 ### Model & Thinking Routing
 
@@ -111,7 +111,7 @@ If it cannot switch, it does not switch: model routing is a preference, not an o
 
 Manual `/model` during a stage locks that stage (the hook will not override it); the next stage boundary restores `modelStrategy`. A manual switch to a model that cannot hold the current context produces an advisory warning, never a block.
 
-Routing triggers on explicit `/skill:` commands **and** when the agent reads a stage's `SKILL.md` on its own. A command typed directly and the same command as the first line of a sole `pi -p @file` argument both trigger routing; that carrier form is only honored for the first user input of a session, so later attachments (docs, examples containing `/skill:` text) never route. If no strategy is configured, routing is a no-op — the session model is never touched. Project-level settings take precedence; missing keys fall back to global `~/.pi/agent/settings.json`.
+Routing triggers on explicit `/skill:` commands **and** on in-session stage reads — chain handoff reading the next stage's `SKILL.md` is the only unprompted read path, because pipeline skills are hidden from automatic model selection (`disable-model-invocation: true`, ADR-0004). A command typed directly and the same command as the first line of a sole `pi -p @file` argument both trigger routing; that carrier form is only honored for the first user input of a session, so later attachments (docs, examples containing `/skill:` text) never route. If no strategy is configured, routing is a no-op — the session model is never touched. Project-level settings take precedence; missing keys fall back to global `~/.pi/agent/settings.json`.
 
 In headless modes (`pi -p`, `--mode json`), routing notices and warnings (invalid strategy reference, model not found, missing API key, unknown thinking level) are written to **stderr** as one JSON object per line — stdout stays the response stream:
 

@@ -1,11 +1,12 @@
 ---
 name: 04-review
-description: "Review code changes across five axes with evidence-first findings. Use after implementation is complete and before committing."
+description: "Review code changes across five axes with evidence-first findings. Use when the user explicitly asks for a code review of a diff or branch, or when chained from 03-work. Not for routine commits, changelog wrap-ups, or git housekeeping."
+disable-model-invocation: true
 ---
 
 # Review
 
-Use this skill after implementation to review changes against the diff, plan, and prior learnings.
+Use this skill when the user explicitly asks for a code review of a diff or branch, or when chained from 03-work — reviewing changes against the diff, plan, and prior learnings.
 
 See [shared pipeline instructions](../references/pipeline-config.md) for model routing and pipeline behavior.
 

@@ -7,7 +7,9 @@ Use these rules in all Phase 1 skills: `01-brainstorm` → `02-plan` → `03-wor
 Model routing is handled automatically by the ce-core extension, with two triggers:
 
 1. **Explicit command**: the user types `/skill:01-brainstorm` through `/skill:07-worktree` (the `input` hook).
-2. **Model-initiated skill load**: the agent reads a stage's `SKILL.md` (e.g. `.../skills/03-work/SKILL.md`) without an explicit command (the `tool_call` hook).
+2. **In-session stage read**: the agent reads a stage's `SKILL.md` (e.g. `.../skills/04-review/SKILL.md`) — either via the explicit command or via in-session chain handoff (the `tool_call` hook).
+
+All pipeline skills set `disable-model-invocation: true` (ADR-0004): they never appear in the automatic skill-selection candidates, so the agent never loads a stage on its own initiative outside these two paths. Explicit commands and in-session chain handoff (`01-brainstorm` → `02-plan` → `03-work` → `04-review` → `05-learn`) are unaffected.
 
 On either trigger the extension:
 

@@ -1,5 +1,15 @@
 # 更新日志
 
+### 0.53.0 — pipeline skill 对自动模型选择隐藏（仅显式调用）
+
+BREAKING CHANGE（小众面）：pipeline skill 不再出现在 Pi 的自动技能候选清单。自然语言请求（"帮我审查下改动"、"探索下这个想法"）不再自动加载阶段 skill——请用 `/skill:<name>`。其余一切不变：显式 `/skill:` 命令、session 内自动链（01→02→03→04→05 直读 `SKILL.md`）、阶段模型路由、`isolated_review` 与全部 CE 工具照旧。
+
+- **根因**（隔离路由实验 + 源码审计）：`04-review` 描述子句 "Use after implementation is complete and before committing" 实质是泛提交匹配器——在用户自身 git skill 已隐藏的环境里，普通 git 收尾任务加载了 `04-review`；"问题修好了" 场景同机制 2/2 复现。`01-brainstorm` 的 "request is ambiguous" 在普通欠细节任务上 7/7 误触发。
+- **全部 7 个 skill** 设 `disable-model-invocation: true`；`01-brainstorm` / `04-review` / `05-learn` 描述收窄为显式意图门控并附负例（例行提交、欠细节任务、每个修好的 bug 都不是触发词）。
+- **链不受影响**（隔离实验验证）：阶段衔接是指令式路径读取，阶段模型路由在 ce-core `tool_call` hook 按路径匹配——均不经过候选清单。空候选清单下 03→04→05 衔接 4/4 + 4/4 照常。
+- **契约测试**（`tests/skill-contracts.test.ts`）：每个 pipeline skill 必须声明 `disable-model-invocation: true`——未来新 skill 若重新进入自动选择即变红。
+- 裁决记录见 ADR-0004。`bun test` 376 pass / 0 fail，`tsc --noEmit` 干净。
+
 ### 0.52.0 — 减法轮 R3：退役三层降级路由；模型路由收敛为切/不切二值
 
 BREAKING CHANGE：0.46.0 引入的容量感知三层降级路由退役。依赖切换后 compaction guard 的消费方（ok 路径切换后的首次自动压缩不再取消 + 回退，改由链连续接管）与 tier3 停机换窗出口的消费方（已删除：不安全目标改为保持当前模型继续执行）需调整。证据门禁（铁律 3）：1,378 个 session 的触发率审计记录 tier2/3 可见触发 0 次；四轮 live 验收从未触发 guard；2026-12-15 事件模拟复现 guard/手动锁干扰缺陷（回退覆盖用户手动选择）；tier3 与 0.50.0 链连续裁决矛盾。裁决依据只锚定上述证据——模型能力走势不作为裁决输入。`bun test` 375 pass / 0 fail，`tsc --noEmit` 干净。9 文件净 −1,430 行。

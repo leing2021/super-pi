@@ -1,6 +1,7 @@
 ---
 name: 06-next
 description: "Inspect workflow artifacts and recommend the single best next skill. Use when unsure what to run next."
+disable-model-invocation: true
 ---
 
 # Next

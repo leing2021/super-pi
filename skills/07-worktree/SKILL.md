@@ -1,6 +1,7 @@
 ---
 name: 07-worktree
 description: "Create and manage git worktrees for isolated feature development. Use when starting a feature that needs branch isolation."
+disable-model-invocation: true
 ---
 
 # Worktree

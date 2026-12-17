@@ -43,7 +43,7 @@ pi install npm:@leing2021/super-pi
 | **06-next** | 下一步推荐 + 完整状态报告 | `workflow_state` |
 | **07-worktree** | 隔离 git worktree 开发 | `worktree_manager` |
 
-> **自动串联**：stage 过 gate 后同 session 自动执行——仅两处确认（01→02 需求批准、02→03 开工确认），05-learn 输出终局 summary 收尾。`07-worktree` 仅显式 `/skill:07-worktree` 调用。
+> **自动串联**：以显式 `/skill:` 命令进入——stage 过 gate 后同 session 自动执行，仅两处确认（01→02 需求批准、02→03 开工确认），05-learn 输出终局 summary 收尾。所有 pipeline skill 不再经自动模型选择加载（ADR-0004）；`07-worktree` 仅显式 `/skill:07-worktree` 调用。
 
 ### 模型与思考深度路由
 
@@ -74,7 +74,7 @@ pi install npm:@leing2021/super-pi
 
 阶段内手动 `/model` 锁定该阶段（hook 不会覆盖）；下一个 stage 边界恢复 `modelStrategy`。手动切到装不下当前上下文的模型只产生建议性警告，永不 block。
 
-路由在两种情况下触发：显式 `/skill:` 命令，以及 agent 自主读取阶段 `SKILL.md` 时。直接键入的命令，与作为唯一 `pi -p @file` 参数首行的同一命令，都会触发路由；该载体形态只在会话首条 user 输入时生效，后续附件（含 `/skill:` 示例文本的文档）永远不路由。若未配置策略，路由不做任何事——不会碰当前会话模型。项目级配置优先；缺失的键回退到全局 `~/.pi/agent/settings.json`。
+路由在两种情况下触发：显式 `/skill:` 命令，以及 session 内阶段读取——链内衔接读取下一阶段 `SKILL.md` 是唯一无提示的读取路径（pipeline skill 已对自动模型选择隐藏，`disable-model-invocation: true`，ADR-0004）。直接键入的命令，与作为唯一 `pi -p @file` 参数首行的同一命令，都会触发路由；该载体形态只在会话首条 user 输入时生效，后续附件（含 `/skill:` 示例文本的文档）永远不路由。若未配置策略，路由不做任何事——不会碰当前会话模型。项目级配置优先；缺失的键回退到全局 `~/.pi/agent/settings.json`。
 
 headless 模式（`pi -p`、`--mode json`）下，路由通知与警告（无效策略引用、模型不存在、缺 API key、未知 thinking 档位）以每行一个 JSON 对象写入 **stderr**——stdout 保持应答流：
 

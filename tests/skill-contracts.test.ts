@@ -44,6 +44,16 @@ describe("skill package contracts", () => {
     }
   })
 
+  // ADR-0004: pipeline skills never enter pi's automatic model-selection
+  // candidates. Chain handoff and /skill: commands are unaffected.
+  test("every pipeline skill hides from automatic model invocation", () => {
+    for (const skillName of skillNames) {
+      const content = readFileSync(path.join(repoRoot, "skills", skillName, "SKILL.md"), "utf8")
+
+      expect(content).toContain("disable-model-invocation: true")
+    }
+  })
+
   test("exposes the ce-core extension entrypoint", () => {
     expect(existsSync(path.join(repoRoot, "extensions", "ce-core", "index.ts"))).toBe(true)
   })

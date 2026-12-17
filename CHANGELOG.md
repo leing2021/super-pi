@@ -1,5 +1,15 @@
 # Changelog
 
+### 0.53.0 — pipeline skills hidden from automatic model selection (explicit invocation only)
+
+BREAKING CHANGE (niche): pipeline skills no longer appear in Pi's automatic skill-selection candidates. Natural-language requests ("review my changes", "explore this idea") no longer auto-load a stage skill — use `/skill:<name>`. Everything else is unchanged: explicit `/skill:` commands, the in-session chain (01→02→03→04→05 via direct `SKILL.md` reads), stage model routing, `isolated_review`, and all CE tools work exactly as before.
+
+- **Root cause** (isolated routing experiments + source audit): the `04-review` description clause "Use after implementation is complete and before committing" acted as a generic-commit matcher — a plain git wrap-up task in an environment where the user's own git skill was hidden from selection loaded `04-review`; a "problem solved" scenario reproduced the same activation 2/2. `01-brainstorm`'s "request is ambiguous" mis-fired 7/7 on ordinary underspecified tasks.
+- **All 7 skills** now set `disable-model-invocation: true`; `01-brainstorm` / `04-review` / `05-learn` descriptions narrowed to explicit-intent gates with negative examples (routine commits, underspecified tasks, and every solved bug are not triggers).
+- **Chain unaffected** (verified in isolation): stage handoff is instruction-based path reading and stage model routing is path-matched in the ce-core `tool_call` hook — neither passes through the candidate list. 03→04→05 handoff sampled 4/4 + 4/4 under an empty candidate list.
+- **Contract test** (`tests/skill-contracts.test.ts`): every pipeline skill must declare `disable-model-invocation: true` — a future skill that re-enters auto-selection turns red.
+- ADR-0004 records the decision. `bun test` 376 pass / 0 fail, `tsc --noEmit` clean.
+
 ### 0.52.0 — subtraction round R3: tiered-fallback routing retired; model routing is binary (switch or stay)
 
 BREAKING CHANGE: the capacity-aware tiered routing introduced in 0.46.0 is retired. Consumers that relied on the post-switch compaction guard (ok-path switches no longer cancel-and-rollback the first automatic compaction — chain continuity owns it) and on the tier-3 stop-and-switch-window exit (removed: unsafe targets now stay on the current model instead of stopping the loop) must adjust. Evidence-gated per Iron Law 3: the trigger-rate audit over 1,378 sessions recorded zero visible tier-2/tier-3 fires; four live acceptance rounds never triggered the guard; a 2026-12-15 event simulation reproduced a guard/manual-lock interference defect (the rollback overrode the user's manual model selection); tier 3 contradicted 0.50.0's chain-continuity ruling. The rationale is anchored to this evidence only — model-capability trends are not a decision input. `bun test` 375 pass / 0 fail, `tsc --noEmit` clean. Net −1,430 lines across 9 files.

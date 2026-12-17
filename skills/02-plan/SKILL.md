@@ -1,6 +1,7 @@
 ---
 name: 02-plan
 description: "Turn requirements into an execution-ready plan with TDD-gated implementation units. Use when a brainstorm artifact exists and is ready for planning."
+disable-model-invocation: true
 ---
 
 # Plan
