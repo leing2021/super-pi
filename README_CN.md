@@ -1,5 +1,7 @@
 # Super Pi
 
+[![MITNC Pulse](https://mitncpulse.dev/badges/1213576725.svg)](https://mitncpulse.dev/#repo/leing2021/super-pi)
+
 
 
 ![Super Pi Workflow](public/super-pi.webp)
