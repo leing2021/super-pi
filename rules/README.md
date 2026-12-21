@@ -37,6 +37,7 @@ rules/
 > Flattening them into one directory causes language-specific files to overwrite
 > common rules, and breaks the relative `../common/` references used by
 > language-specific files.
+> Keep the MIT notices in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) with any redistributed rules.
 
 ```bash
 # Install common rules (required for all projects) — copy to your agent's

@@ -179,6 +179,8 @@ your-project/
 
 ## 更新日志
 
+- **0.54.0** — 新版默认许可证改为 MITNC-1.0。
+
 完整版本历史请查看 [CHANGELOG_CN.md](./CHANGELOG_CN.md)。
 
 ## 仓库
@@ -186,4 +188,7 @@ your-project/
 - **GitHub**: https://github.com/leing2021/super-pi
 - **npm**: https://www.npmjs.com/package/@leing2021/super-pi
 
+## 许可证
+
+从 0.54.0 起，Super Pi 自有内容采用 [MITNC-1.0（MIT + NO CLAUDE）](./LICENSE)。此许可证允许查看源码，但不符合 OSI 开源定义；第 2 节排除 Anthropic 等指定主体。[第三方及保留 MIT 的内容](./THIRD-PARTY-NOTICES.md)仍适用所列许可。变更不影响已按 MIT 授出的权利。
 

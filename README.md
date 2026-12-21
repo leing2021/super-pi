@@ -234,10 +234,15 @@ Rules in `rules/` cover 10 common topics + language-specific sets (TypeScript, P
 
 ## Changelog
 
+- **0.54.0** — Changed the default license for new releases to MITNC-1.0.
+
 See [CHANGELOG.md](./CHANGELOG.md) for full version history.
 
 ## Links
 
 - **npm**: https://www.npmjs.com/package/@leing2021/super-pi
 - **GitHub**: https://github.com/leing2021/super-pi
-- **License**: MIT
+
+## License
+
+Starting with 0.54.0, Super Pi’s own work is released under [MITNC-1.0 (MIT + NO CLAUDE)](./LICENSE), a source-available license, not an OSI open-source license. It excludes Anthropic and the other parties defined in Section 2. [Third-party and retained MIT terms](./THIRD-PARTY-NOTICES.md) still apply where stated. This change does not alter any rights already granted under MIT.

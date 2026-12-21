@@ -1,10 +1,10 @@
 {
   "name": "@leing2021/super-pi",
-  "version": "0.53.0",
+  "version": "0.54.0",
   "private": false,
   "type": "module",
   "description": "Pi-native Compound Engineering package for iterative development workflows",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/leing2021/super-pi.git"
@@ -26,6 +26,7 @@
     "extensions",
     "rules",
     "README.md",
+    "THIRD-PARTY-NOTICES.md",
     "package.json"
   ],
   "publishConfig": {

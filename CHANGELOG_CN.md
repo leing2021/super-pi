@@ -1,5 +1,9 @@
 # 更新日志
 
+### 0.54.0 — 采用 MITNC-1.0
+
+BREAKING CHANGE（许可证）：新版 Super Pi 自有内容采用 MITNC-1.0。规则目录与声明列出的 `ask_user_question` 文件保留 MIT；上游内容保留原许可。npm 包附许可证及声明。已按 MIT 授出的权利不变。
+
 ### 0.53.0 — pipeline skill 对自动模型选择隐藏（仅显式调用）
 
 BREAKING CHANGE（小众面）：pipeline skill 不再出现在 Pi 的自动技能候选清单。自然语言请求（"帮我审查下改动"、"探索下这个想法"）不再自动加载阶段 skill——请用 `/skill:<name>`。其余一切不变：显式 `/skill:` 命令、session 内自动链（01→02→03→04→05 直读 `SKILL.md`）、阶段模型路由、`isolated_review` 与全部 CE 工具照旧。

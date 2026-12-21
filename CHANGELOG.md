@@ -1,5 +1,9 @@
 # Changelog
 
+### 0.54.0 — adopt MITNC-1.0
+
+BREAKING CHANGE (license): new releases use MITNC-1.0 for Super Pi’s own work. The rules tree and the listed `ask_user_question` files retain MIT; upstream material retains its original terms. The npm tarball includes the license and notices. Prior MIT grants are unchanged.
+
 ### 0.53.0 — pipeline skills hidden from automatic model selection (explicit invocation only)
 
 BREAKING CHANGE (niche): pipeline skills no longer appear in Pi's automatic skill-selection candidates. Natural-language requests ("review my changes", "explore this idea") no longer auto-load a stage skill — use `/skill:<name>`. Everything else is unchanged: explicit `/skill:` commands, the in-session chain (01→02→03→04→05 via direct `SKILL.md` reads), stage model routing, `isolated_review`, and all CE tools work exactly as before.
