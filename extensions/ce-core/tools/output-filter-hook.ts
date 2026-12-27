@@ -1,4 +1,3 @@
-import type { ToolResultEventResult } from "@earendil-works/pi-coding-agent"
 import { filterBashOutput } from "./bash-output-filter"
 import { filterReadOutput } from "./read-output-filter"
 
@@ -29,7 +28,21 @@ export interface ToolResultEventLike {
   parentToolCallId?: string
 }
 
-export type ToolResultPatch = ToolResultEventResult
+/** 本地镜像 JSON 值类型：避免依赖高于 peerDependencies 下限（>=0.85.0）的 SDK structuredContent 类型字段。 */
+export type JsonValue =
+  | null
+  | boolean
+  | number
+  | string
+  | readonly JsonValue[]
+  | { [key: string]: JsonValue }
+
+/** `tool_result` 局部补丁（结构兼容 Pi 0.85+ 与 0.99+ `ToolResultEventResult`）。 */
+export interface ToolResultPatch {
+  content: Array<{ type: "text"; text: string }>
+  details: Record<string, unknown>
+  structuredContent?: JsonValue
+}
 
 const record = (value: unknown): Record<string, unknown> | undefined =>
   value !== null && typeof value === "object" ? (value as Record<string, unknown>) : undefined
@@ -44,7 +57,7 @@ const textOf = (content: unknown): { texts: string[]; hasImage: boolean } => {
 }
 
 /** 嵌套调用判据：`parentToolCallId` 在场（官方事件契约；不靠回调顺序推断） */
-export function isNestedCall(event: ToolResultEventLike): boolean {
+function isNestedCall(event: ToolResultEventLike): boolean {
   return typeof event.parentToolCallId === "string" && event.parentToolCallId !== ""
 }
 
@@ -53,11 +66,11 @@ function patch(event: ToolResultEventLike, output: string, key: "bashFilter" | "
     content: [{ type: "text", text: output }],
     details: { ...(record(event.details) ?? {}), [key]: meta },
     // 保留结构化面：模型看 content，程序化消费方（脚本/会话记录）看 structuredContent
-    ...(event.structuredContent !== undefined ? { structuredContent: event.structuredContent as ToolResultPatch["structuredContent"] } : {}),
+    ...(event.structuredContent !== undefined ? { structuredContent: event.structuredContent as JsonValue } : {}),
   }
 }
 
-export function patchBashResult(event: ToolResultEventLike): ToolResultPatch | undefined {
+function patchBashResult(event: ToolResultEventLike): ToolResultPatch | undefined {
   if (event.toolName !== "bash" || isNestedCall(event)) return undefined
   const command = record(event.input)?.command
   if (typeof command !== "string" || command === "") return undefined
@@ -77,7 +90,7 @@ export function patchBashResult(event: ToolResultEventLike): ToolResultPatch | u
   return patch(event, result.output, "bashFilter", { strategy: result.strategy, originalBytes: result.originalBytes, filteredBytes: result.filteredBytes })
 }
 
-export function patchReadResult(event: ToolResultEventLike): ToolResultPatch | undefined {
+function patchReadResult(event: ToolResultEventLike): ToolResultPatch | undefined {
   if (event.toolName !== "read" || isNestedCall(event)) return undefined
   const path = record(event.input)?.path
   if (typeof path !== "string" || path === "") return undefined
@@ -88,7 +101,7 @@ export function patchReadResult(event: ToolResultEventLike): ToolResultPatch | u
   return patch(event, result.output, "readFilter", { strategy: result.strategy, originalBytes: result.originalBytes, filteredBytes: result.filteredBytes })
 }
 
-/** 单一入口：返回 undefined 表示不改动结果 */
+/** `tool_result` 过滤单一入口：返回 `undefined` 表示不改动结果。 */
 export function patchToolResult(event: ToolResultEventLike): ToolResultPatch | undefined {
   return patchBashResult(event) ?? patchReadResult(event)
 }
