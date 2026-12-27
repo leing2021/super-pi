@@ -1,5 +1,12 @@
 # Changelog
 
+### 0.54.1 — keep structured tool evidence when filtering output
+
+- **Fixed**: a `tool_result` handler that replaced `content` without returning `structuredContent` made Pi drop it. Programmatic consumers (codemode scripts, session records) lost `exit_code`, `truncated`, `full_output_path` and the full output while the model still saw only the filtered text; a live repro showed a codemode script receiving a 117-byte string with `exit_code === undefined`. The filter now returns `structuredContent` unchanged.
+- **Fixed**: nested tool calls (results carrying `parentToolCallId`, i.e. a codemode script calling `tools.*`) are no longer filtered — those results never enter the model transcript, so filtering bought nothing and destroyed the structured value the script reads.
+- **Changed**: the returned patch type is mirrored locally (`JsonValue` / `ToolResultPatch`) so the package still type-checks against the declared peer floor `pi >= 0.85.0`, instead of requiring a type that only exists from `0.99.0`.
+- **Tests**: `ceCoreExtension` `tool_result` registration wiring, plus `hasImage`, `fullOutputError`, and `structuredContent` `undefined` / `null` boundaries. `bun test` 392 pass / 0 fail, `tsc --noEmit` clean.
+
 ### 0.54.0 — adopt MITNC-1.0
 
 BREAKING CHANGE (license): new releases use MITNC-1.0 for Super Pi’s own work. The rules tree and the listed `ask_user_question` files retain MIT; upstream material retains its original terms. The npm tarball includes the license and notices. Prior MIT grants are unchanged.

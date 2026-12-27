@@ -1,5 +1,12 @@
 # 更新日志
 
+### 0.54.1 — 过滤输出时保留结构化工具证据
+
+- **修复**：`tool_result` handler 替换 `content` 却不返回 `structuredContent` 时，Pi 会把该字段丢掉。程序化消费方（codemode 脚本、会话记录）随即丢失 `exit_code`、`truncated`、`full_output_path` 与完整输出，而模型侧仍只看到过滤后的文本；实跑复现里 codemode 脚本拿到的是 117 字节字符串且 `exit_code === undefined`。现在过滤器原样带回 `structuredContent`。
+- **修复**：嵌套工具调用（结果带 `parentToolCallId`，即 codemode 脚本调用 `tools.*`）不再被过滤——这类结果不进模型上下文，过滤零收益，却会毁掉脚本实收的结构化值。
+- **变更**：返回补丁类型改为本地镜像（`JsonValue` / `ToolResultPatch`），保持在声明的 peer floor `pi >= 0.85.0` 下可编译，不再要求只存在于 `0.99.0` 之后的类型。
+- **测试**：补 `ceCoreExtension` 的 `tool_result` 注册接线测试，及 `hasImage`、`fullOutputError`、`structuredContent` 缺省/`null` 边界。`bun test` 392 通过 / 0 失败，`tsc --noEmit` 干净。
+
 ### 0.54.0 — 采用 MITNC-1.0
 
 BREAKING CHANGE（许可证）：新版 Super Pi 自有内容采用 MITNC-1.0。规则目录与声明列出的 `ask_user_question` 文件保留 MIT；上游内容保留原许可。npm 包附许可证及声明。已按 MIT 授出的权利不变。

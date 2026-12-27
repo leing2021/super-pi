@@ -181,6 +181,7 @@ your-project/
 
 ## 更新日志
 
+- **0.54.1** — `tool_result` 过滤现在保留 `structuredContent` 且不过滤嵌套调用，codemode 脚本重新拿到 `exit_code` 与完整输出。
 - **0.54.0** — 新版默认许可证改为 MITNC-1.0。
 
 完整版本历史请查看 [CHANGELOG_CN.md](./CHANGELOG_CN.md)。
