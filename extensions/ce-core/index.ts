@@ -13,8 +13,7 @@ import { createBrainstormDialogTool } from "./tools/brainstorm-dialog"
 import { createPlanDiffTool } from "./tools/plan-diff"
 import { createSessionHistoryTool } from "./tools/session-history"
 import { createContextHandoffTool } from "./tools/context-handoff"
-import { filterBashOutput } from "./tools/bash-output-filter"
-import { filterReadOutput } from "./tools/read-output-filter"
+import { patchToolResult } from "./tools/output-filter-hook"
 import { COMPACTION_FOCUS_INSTRUCTIONS } from "./tools/compaction-optimizer"
 import {
   applyStageStrategies,
@@ -660,82 +659,10 @@ export default function ceCoreExtension(pi: ExtensionAPI) {
     },
   })
 
-  // Bash output smart filter — reduces context waste from verbose command output
-  pi.on("tool_result", async (event, _ctx) => {
-    if (event.toolName !== "bash") return undefined
-
-    // Extract command from input
-    const command = (event.input as any)?.command ?? ""
-    if (!command) return undefined
-
-    // Extract text content from tool result
-    const textBlocks = (event.content as Array<any>)?.filter((b: any) => b.type === "text") ?? []
-    if (textBlocks.length === 0) return undefined
-
-    const output = textBlocks.map((b: any) => b.text).join("")
-    const fullOutputPath = (event.details as any)?.fullOutputPath
-    const fullOutputError = (event.details as any)?.fullOutputError
-
-    const result = filterBashOutput({
-      command,
-      output,
-      isError: event.isError ?? false,
-      fullOutputPath,
-      fullOutputError,
-    })
-
-    if (!result.filtered) return undefined
-
-    // Replace content with filtered version
-    return {
-      content: [{ type: "text", text: result.output }],
-      details: {
-        ...(event.details && typeof event.details === "object" ? event.details : {}),
-        bashFilter: {
-          strategy: result.strategy,
-          originalBytes: result.originalBytes,
-          filteredBytes: result.filteredBytes,
-        },
-      },
-    }
-  })
-
-  // Read output smart filter — reduces context waste from large file reads
-  pi.on("tool_result", async (event, _ctx) => {
-    if (event.toolName !== "read") return undefined
-
-    // Extract path from input
-    const path = (event.input as any)?.path ?? ""
-    if (!path) return undefined
-
-    // Extract text content from tool result
-    const textBlocks = (event.content as Array<any>)?.filter((b: any) => b.type === "text") ?? []
-    if (textBlocks.length === 0) return undefined
-
-    const output = textBlocks.map((b: any) => b.text).join("")
-    const isImage = (event.content as Array<any>)?.some((b: any) => b.type === "image") ?? false
-
-    const result = filterReadOutput({
-      path,
-      output,
-      isError: event.isError ?? false,
-      isImage,
-    })
-
-    if (!result.filtered) return undefined
-
-    return {
-      content: [{ type: "text", text: result.output }],
-      details: {
-        ...(event.details && typeof event.details === "object" ? event.details : {}),
-        readFilter: {
-          strategy: result.strategy,
-          originalBytes: result.originalBytes,
-          filteredBytes: result.filteredBytes,
-        },
-      },
-    }
-  })
+  // Bash/read output smart filters — reduce context waste from verbose command output and large file reads.
+  // Wiring lives in tools/output-filter-hook.ts: nested calls (codemode `tools.*`) are left untouched and
+  // filtered direct results keep their `structuredContent`, so scripts never lose exit_code/full output.
+  pi.on("tool_result", async (event, _ctx) => patchToolResult(event))
 
   // Branch summary prompt optimizer — appends focus instructions to `/tree`
   // navigation summaries. `SessionBeforeTreeResult.customInstructions` is
