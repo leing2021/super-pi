@@ -1,5 +1,11 @@
 # 更新日志
 
+### 0.55.0 — 工程摩擦沉淀与隔离评审诚实降级
+
+- **新增**：`05-learn` 将可复用技术方案与工程摩擦分轨独立评估。符合条件的摩擦写入 `docs/frictions/<slug>.md`，要求有证据和实际影响、给出改进候选，并按同一机制去重；捕获阶段不修改文档或脚本，不增加用户追问。固化了行为探针与契约测试，覆盖仅摩擦、双轨命中、无摩擦、重复发生和证据不足。
+- **修复**：隔离评审退出码为 0 但没有非空 findings 文件时，改为以 `child_failed` 降级，不再误报 `completed`。运行器等待子进程 `close` 事件并报告脱敏的末轮诊断，覆盖 Pi JSON 模式出错却成功退出的情况。
+- **测试**：`bun test` 397 通过 / 0 失败，`tsc --noEmit` 干净。
+
 ### 0.54.1 — 过滤输出时保留结构化工具证据
 
 - **修复**：`tool_result` handler 替换 `content` 却不返回 `structuredContent` 时，Pi 会把该字段丢掉。程序化消费方（codemode 脚本、会话记录）随即丢失 `exit_code`、`truncated`、`full_output_path` 与完整输出，而模型侧仍只看到过滤后的文本；实跑复现里 codemode 脚本拿到的是 117 字节字符串且 `exit_code === undefined`。现在过滤器原样带回 `structuredContent`。

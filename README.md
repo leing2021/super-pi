@@ -236,8 +236,7 @@ Rules in `rules/` cover 10 common topics + language-specific sets (TypeScript, P
 
 ## Changelog
 
-- **Unreleased** — `05-learn` now captures engineering friction independently from reusable solutions, with evidence and deduplication gates and records under `docs/frictions/`.
-- **Unreleased** — Isolated reviews without findings now degrade instead of reporting completion, including Pi JSON-mode failures that exit 0.
+- **0.55.0** — `05-learn` now captures engineering friction independently in `docs/frictions/` (evidence and deduplication gates), and isolated reviews without findings degrade instead of reporting completion.
 - **0.54.1** — `tool_result` filtering now keeps `structuredContent` and skips nested calls, so codemode scripts keep `exit_code` and full output.
 - **0.54.0** — Changed the default license for new releases to MITNC-1.0.
 

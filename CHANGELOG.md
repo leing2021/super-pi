@@ -1,5 +1,11 @@
 # Changelog
 
+### 0.55.0 — engineering friction capture and honest degraded isolated reviews
+
+- **Added**: `05-learn` evaluates reusable solutions and engineering friction on independent tracks. Qualifying friction is captured as `docs/frictions/<slug>.md` with an evidence gate, observed impact, a candidate improvement, deduplication by mechanism, and no capture-time fixes or extra user questionnaire. Persisted behavior probes and contract tests cover friction-only, dual-track, no-friction, replay, and insufficient-evidence runs.
+- **Fixed**: an isolated review that exits 0 without a non-empty findings file now degrades with `child_failed` instead of falsely reporting `completed`. The runner waits for the child process `close` event and reports sanitized last-turn diagnostics, covering Pi JSON-mode failures that exit successfully.
+- **Tests**: `bun test` 397 pass / 0 fail, `tsc --noEmit` clean.
+
 ### 0.54.1 — keep structured tool evidence when filtering output
 
 - **Fixed**: a `tool_result` handler that replaced `content` without returning `structuredContent` made Pi drop it. Programmatic consumers (codemode scripts, session records) lost `exit_code`, `truncated`, `full_output_path` and the full output while the model still saw only the filtered text; a live repro showed a codemode script receiving a 117-byte string with `exit_code === undefined`. The filter now returns `structuredContent` unchanged.
