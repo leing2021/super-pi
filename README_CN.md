@@ -41,7 +41,7 @@ pi install npm:@leing2021/super-pi
 | **02-plan** | RED→GREEN→REFACTOR,增量更新,可选 CEO Review | `plan_diff` |
 | **03-work** | inline 执行,断点续传,严格 TDD | `session_checkpoint`, `task_splitter` |
 | **04-review** | 隔离 spawn 审查,六轴发现,主链修复循环(增量重审, cap 上限制) | `isolated_review`, `review_router` |
-| **05-learn** | 重叠检查 → 可搜索知识卡片 | — |
+| **05-learn** | 分别沉淀可复用技术方案与有证据、可改进的工程摩擦（`docs/frictions/`） | — |
 | **06-next** | 下一步推荐 + 完整状态报告 | `workflow_state` |
 | **07-worktree** | 隔离 git worktree 开发 | `worktree_manager` |
 
@@ -118,7 +118,7 @@ Super Pi 不是 fork，也不是 wrapper。它从下面这些项目中提取有�
 → 02-plan: RED→GREEN→REFACTOR 单元 → docs/plans/plan.md
 → 03-work: inline 执行,断点续传
 → 04-review: 结构化发现,可选浏览器 QA
-→ 05-learn: 知识沉淀
+→ 05-learn: 沉淀技术方案与工程摩擦
 
 你: 继续
 → /skill:06-next 自动推荐下一个步骤

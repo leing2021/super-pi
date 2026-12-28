@@ -1,18 +1,23 @@
 ---
 name: 05-learn
-description: "Capture solved problems as searchable solution artifacts. Use when the user explicitly asks to capture or persist a solution, or when chained from 04-review. Not for every bug you fix."
+description: "Use when the user explicitly asks to preserve a reusable solution or observed engineering friction, or when chained from 04-review. Not for routine task summaries."
 disable-model-invocation: true
 ---
 
 # Learn
 
-Use this skill when the user explicitly asks to capture or persist a solution, or when chained from 04-review — so the repository gains a reusable learning in `docs/solutions/`. Not for every bug you fix.
-
 See [shared pipeline instructions](../references/pipeline-config.md) for model routing and pipeline behavior.
 
-## Necessity gate (decide FIRST)
+## Two-track necessity gate (decide FIRST)
 
-**Before writing anything, decide whether this learning is worth preserving.** Most solved problems are NOT worth a solution artifact. Silence is acceptable; noise is not.
+**Evaluate both tracks independently** using the current session and its handoff/findings. Skip only the track that does not qualify.
+
+- **Solution** — What reusable technical problem did we solve? Apply the gate below before searching or writing `docs/solutions/`.
+- **Engineering friction** — What avoidable stall, detour, or context load can we substantiate? If it had a material impact and could recur, read [friction capture](references/friction-capture.md) to test whether it is actionable and worth recording.
+
+Use existing evidence. No user questionnaire, separate model run, or mandatory report.
+
+## Solution necessity gate
 
 ### Worth preserving (ALL must hold)
 
@@ -30,10 +35,10 @@ See [shared pipeline instructions](../references/pipeline-config.md) for model r
 
 ### Outcome
 
-- If **not worth preserving**: respond concisely (e.g. "No solution artifact needed: <one-line reason>") and stop. Do not create a file.
-- If **worth preserving**: proceed to Core rules below.
+- If **not worth preserving**: skip the solution artifact and continue to workflow closure after evaluating friction.
+- If **worth preserving**: proceed to Solution rules below.
 
-## Core rules
+## Solution rules
 
 - Every solution MUST include YAML frontmatter per `references/solution-schema.yaml` (title, category, severity, tags, applies_when).
 - Use `references/category-map.md` to map the problem to the correct solution category.
@@ -48,20 +53,17 @@ See [shared pipeline instructions](../references/pipeline-config.md) for model r
   - Default to **global** when uncertain.
 - **Out-of-scope branch:** if the request was rejected or already implemented, write to `docs/out-of-scope/` (template: `assets/out-of-scope-template.md`, convention: `assets/out-of-scope-convention.md`) instead of `docs/solutions/`.
 - Make the result useful to future `02-plan` and `04-review` runs via the search strategy in `references/solution-search-strategy.md`.
-- If this phase's plan still sits in `docs/plans/` with work complete (path skipped 04-review), flip its Status header to `done` and move it to `docs/plans/archive/` — same Close semantics as 04-review step 6.
 
 ## Workflow
 
-1. Identify the recently solved problem or learning.
-2. Scan `docs/solutions/` for related artifacts and recurring patterns, and perform an overlap check.
-3. Choose the correct category using `references/category-map.md`.
-4. Write or update the solution artifact under `docs/solutions/<category>/`.
-5. Mention how future `02-plan` and `04-review` runs should benefit from the new learning.
-6. Include `🧠 Context Status` (health, handoff path, active files, new-session recommendation) for workflow closure.
-7. Save/mention handoff-lite path under `.context/compound-engineering/handoffs/` using the shared `Handoff-lite template` in `skills/references/pipeline-config.md`.
+1. Load the current handoff. Apply the two-track gate before scanning artifact directories.
+2. For a qualifying solution, follow the Solution rules: check overlap, select a category, then write or update the artifact. Note how future `02-plan` and `04-review` runs can use it.
+3. For qualifying engineering friction, follow the friction capture reference and record only new evidence or insight.
+4. If the plan still sits in `docs/plans/` with work complete (the path skipped 04-review), flip its Status header to `done` and move it to `docs/plans/archive/` — same Close semantics as 04-review step 6.
+5. Save handoff-lite under `.context/compound-engineering/handoffs/` even when neither track writes an artifact. Use the shared [Handoff-lite template](../references/pipeline-config.md#handoff-lite-template). Link any relevant solution and friction records. Include `🧠 Context Status`.
 
 Before finishing this skill, apply the completion checklist in [shared pipeline instructions](../references/pipeline-config.md).
 
 ## Pipeline terminus
 
-05-learn is the last stage of the pipeline. After saving the solution artifact and handoff-lite, output the final pipeline summary — stages executed, artifacts written, verification evidence — and stop. Do not load or chain into another stage skill: the chain ends here.
+05-learn is the last stage of the pipeline. After saving handoff-lite, summarize the stages executed, artifacts written (or a brief reason for skipping), and verification evidence. Do not load or chain into another stage skill: the chain ends here.

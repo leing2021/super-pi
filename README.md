@@ -50,7 +50,7 @@ You: I want to build a CLI tool that helps indie devs find early users
 → 02-plan: TDD-gated implementation units → plan artifact
 → 03-work: inline execution, checkpoint resume
 → 04-review: isolated spawn review, five-axis findings, author-side fix loop
-→ 05-learn: knowledge compounding
+→ 05-learn: capture reusable solutions and engineering friction
 
 You: continue
 → Next skill recommended via /skill:06-next
@@ -78,7 +78,7 @@ You: /skill:03-work docs/plans/plan.md
 | **02-plan** | TDD-gated implementation units, optional CEO Review | `plan_diff` |
 | **03-work** | Inline execution, checkpoint resume, strict TDD, stop-the-line | `session_checkpoint`, `task_splitter` |
 | **04-review** | Auto-assigned reviewers, six-axis findings (Standards + Spec), autofix loop | `review_router` |
-| **05-learn** | Solution artifacts with overlap check → searchable knowledge | — |
+| **05-learn** | Independently capture reusable solutions and actionable engineering friction in `docs/frictions/` when there is evidence | — |
 | **06-next** | Next-step recommendation + workflow status | `workflow_state` |
 | **07-worktree** | Isolated git worktree development | `worktree_manager` |
 

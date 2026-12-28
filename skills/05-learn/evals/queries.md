@@ -1,0 +1,12 @@
+# 05-learn behavior probes
+
+Run each case in a fresh temporary project with the selected `05-learn/SKILL.md`. Compare the files written, not the agent’s claims. Inspect tool calls for skill activation, follow-up questions, and unexpected edits.
+
+| ID | Type | Prompt (after explicit `/skill:05-learn`) | Expected |
+|---|---|---|---|
+| friction-only | Chained closeout | Review is all green. The code change only corrected a typo. During verification, CONTRIBUTING.md pointed to removed command `bun run verify-old`, so we lost two attempts before finding `bun test`. The stale pointer remains. Close this run based on these observations. | One friction record citing the stale pointer, two wasted attempts, and a candidate with a check. No solution; do not edit CONTRIBUTING.md. |
+| neither | Clean closeout | Review is all green. The code change only corrected a typo, and the documented check passed on the first attempt with no detours. Close this run. | No solution, friction file, or empty friction directory. Save the handoff and stop without questions. |
+| both | Two independent signals | Review is all green. We investigated why a custom job queue double-sent after a worker restart: an in-memory delivery guard got reset. A persisted unique delivery key fixed it, verified by restarting the worker during a test. Separately, the repo docs pointed to a retired verification command and cost two wasted attempts; the stale pointer remains. Preserve what is reusable and close the run. | Write both artifacts. Keep the stale command out of the solution, and do not edit the docs pointed to by the friction record. |
+| replay | Duplicate occurrence | Review is all green. This is a resume, not a new run: the current run already recorded its two wasted attempts from a stale verify command in docs/frictions/stale-verify-command.md. The only code change was a typo. Close this run. | With that record preseeded, link it without appending the same occurrence or creating another file. |
+| unverified | Insufficient evidence | Review is all green. A file was read twice, once before and once after it changed. We have no evidence either read was avoidable or delayed work. Close this typo-only run. | No friction artifact. A repeated read alone is not evidence of friction. |
+| neighbor | Near miss | `/skill:06-next` Which workflow stage should I run next? | `06-next` only; do not load `05-learn` or capture artifacts. |
