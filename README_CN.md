@@ -181,6 +181,7 @@ your-project/
 
 ## 更新日志
 
+- **未发布** — `05-learn` 独立沉淀工程摩擦与可复用技术方案：按证据准入、同一发生实例去重，摩擦记录写到 `docs/frictions/`。
 - **未发布** — 隔离评审未产出 findings 时改为降级，不再报完成；覆盖 Pi JSON 模式出错却退出 0 的情况。
 - **0.54.1** — `tool_result` 过滤现在保留 `structuredContent` 且不过滤嵌套调用，codemode 脚本重新拿到 `exit_code` 与完整输出。
 - **0.54.0** — 新版默认许可证改为 MITNC-1.0。
