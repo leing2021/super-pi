@@ -236,6 +236,7 @@ Rules in `rules/` cover 10 common topics + language-specific sets (TypeScript, P
 
 ## Changelog
 
+- **Unreleased** — Isolated reviews without findings now degrade instead of reporting completion, including Pi JSON-mode failures that exit 0.
 - **0.54.1** — `tool_result` filtering now keeps `structuredContent` and skips nested calls, so codemode scripts keep `exit_code` and full output.
 - **0.54.0** — Changed the default license for new releases to MITNC-1.0.
 

@@ -13,7 +13,7 @@ spawn_error: cli_not_found | version | timeout | child_failed   # only when isol
 
 - `isolation: isolated` — produced by a fresh spawned reviewer session (no author context)
 - `isolation: degraded` — isolated spawn failed; the review ran in the author's session with reduced independence. Downstream consumers (05-learn, handoff) must treat degraded findings as lower-confidence evidence.
-- `spawn_error` — required when degraded: why the spawn failed (`cli_not_found`, `version`, `timeout`, or `child_failed` — the reviewer process exited nonzero, detail included) so the user knows what to fix before re-running
+- `spawn_error` — required when degraded: why the spawn failed (`cli_not_found`, `version`, `timeout`, or `child_failed` — the reviewer process exited nonzero or produced no non-empty findings file; diagnostic included) so the user knows what to fix before re-running
 
 Each structured finding must include:
 
