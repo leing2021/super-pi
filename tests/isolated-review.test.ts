@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
@@ -368,6 +368,7 @@ describe("progress reporting (onProgress)", () => {
     queueMicrotask(() => {
       child.emitStdout(JSON.stringify({ type: "message_start", message: { role: "assistant" } }) + "\n")
       child.emitStdout(messageEnd + "\n")
+      writeFileSync(findingsPath, "# findings")
       child.emitExit(0)
     })
 
@@ -398,6 +399,7 @@ describe("progress reporting (onProgress)", () => {
       child.emitStdout(JSON.stringify({ type: "tool_execution_start", toolCallId: "t1", toolName: "read", args: { file_path: "/repo/rules/review.md" } }) + "\n")
       child.emitStdout(JSON.stringify({ type: "tool_execution_end", toolCallId: "t1", toolName: "read", isError: false, result: "ok" }) + "\n")
       child.emitStdout(JSON.stringify({ type: "tool_execution_start", toolCallId: "t2", toolName: "bash", args: { command: "rg TODO" } }) + "\n")
+      writeFileSync(findingsPath, "# findings")
       child.emitExit(0)
     })
 

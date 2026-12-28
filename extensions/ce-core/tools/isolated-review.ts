@@ -1,5 +1,5 @@
 import { spawn as nodeSpawn } from "node:child_process"
-import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import type { AgentToolUpdateCallback } from "@earendil-works/pi-coding-agent"
 
@@ -72,7 +72,7 @@ export type IsolatedReviewResult =
       status: "completed"
       isolation: "isolated"
       findingsPath: string
-      findingsWritten: boolean
+      findingsWritten: true
       reviewerOutput: string
       stderrTail: string
       reviewerUsage: ReviewerUsageGroup[]
@@ -83,6 +83,7 @@ export type IsolatedReviewResult =
       findingsPath: string
       findingsWritten: true
       spawnError: SpawnErrorCode
+      reviewerError?: string
       reviewerUsage: ReviewerUsageGroup[]
     }
   | {
@@ -294,7 +295,8 @@ export const defaultSpawnFn: SpawnFn = (command, args, options) => {
   const wrapped: ReviewChildProcess = {
     stdout: { on: (event, cb) => child.stdout?.on(event, cb) },
     stderr: { on: (event, cb) => child.stderr?.on(event, cb) },
-    on: (event, cb) => child.on(event, cb),
+    // Node's exit event can precede the final JSONL/stderr chunks.
+    on: (_event, cb) => child.on("close", cb),
     kill: () => child.kill(),
     killed: child.killed ?? false,
   }
@@ -379,13 +381,33 @@ function truncateProgressText(text: string, maxChars: number): string {
   return flat.length <= maxChars ? flat : flat.slice(0, maxChars - 1) + "…"
 }
 
+// JSON mode can exit 0 on provider errors. Only the last assistant turn
+// counts after automatic retries. Never copy raw provider payloads into findings.
+function missingFindingsReason(lines: string[]): string {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    let event: { type?: string; message?: { role?: string; stopReason?: string; errorMessage?: unknown } }
+    try {
+      event = JSON.parse(lines[i])
+    } catch {
+      continue // Ignore non-JSON CLI noise, as in aggregateAssistantUsage.
+    }
+    if (event?.type !== "message_end" || event.message?.role !== "assistant") continue
+    const { stopReason, errorMessage } = event.message
+    if (stopReason === "aborted") return "reviewer-aborted"
+    if (stopReason !== "error") return "missing-findings"
+    const status = typeof errorMessage === "string" && /(?:^|\.\s+|\bHTTP\s+)([45]\d{2})(?=[:\s]|$)/i.exec(errorMessage)
+    return status ? `reviewer-error (${status[1]})` : "reviewer-error"
+  }
+  return "reviewer-silent-exit"
+}
+
 async function runOnce(
   input: IsolatedReviewInput,
   deps: IsolatedReviewDeps,
   signal: AbortSignal | undefined,
   timeoutMs: number,
   onProgress?: ProgressReporter,
-): Promise<{ outcome: "completed" | "timeout" | "enoent" | "child_failed" | "aborted"; output: string | null; stderrTail: string; usage: ReviewerUsageGroup[] }> {
+): Promise<{ outcome: "completed" | "timeout" | "enoent" | "child_failed" | "aborted"; output: string | null; stderrTail: string; reviewerError?: string; usage: ReviewerUsageGroup[] }> {
   const prompt = buildReviewPrompt(input)
   let child: ReviewChildProcess
   try {
@@ -410,6 +432,10 @@ async function runOnce(
     if (signal?.aborted) return { outcome: "aborted", output: null, stderrTail: stderr.tail(), usage }
     if (timedOut) return { outcome: "timeout", output: null, stderrTail: stderr.tail(), usage }
     if (code !== 0) return { outcome: "child_failed", output: null, stderrTail: `exited with code ${code}\n${stderr.tail()}`, usage }
+    const findings = statSync(input.findingsPath, { throwIfNoEntry: false })
+    if (!findings?.isFile() || findings.size === 0) {
+      return { outcome: "child_failed", output: null, stderrTail: stderr.tail(), reviewerError: missingFindingsReason(lines), usage }
+    }
     return { outcome: "completed", output: extractAssistantText(lines), stderrTail: stderr.tail(), usage }
   } finally {
     signal?.removeEventListener("abort", onAbort)
@@ -444,7 +470,7 @@ export async function runIsolatedReview(
   // Usage accumulates across timeout retries: every attempt's tokens were really spent.
   const totalUsage: ReviewerUsageGroup[] = []
   for (let attempt = 0; attempt <= TIMEOUT_RETRIES; attempt++) {
-    const { outcome, output, stderrTail, usage } = await runOnce(input, resolvedDeps, signal, timeoutMs, onProgress)
+    const { outcome, output, stderrTail, reviewerError, usage } = await runOnce(input, resolvedDeps, signal, timeoutMs, onProgress)
     for (const group of usage) totalUsage.push(group)
     if (outcome !== "timeout") lastStderrTail = stderrTail
     if (outcome === "aborted") {
@@ -457,8 +483,8 @@ export async function runIsolatedReview(
       return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "cli_not_found", reviewerUsage: totalUsage }
     }
     if (outcome === "child_failed") {
-      writeFileSync(input.findingsPath, degradedFindingsContent("child_failed", input, stderrTail))
-      return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "child_failed", reviewerUsage: totalUsage }
+      writeFileSync(input.findingsPath, degradedFindingsContent("child_failed", input, reviewerError ?? stderrTail))
+      return { status: "degraded", isolation: "degraded", findingsPath: input.findingsPath, findingsWritten: true, spawnError: "child_failed", reviewerError, reviewerUsage: totalUsage }
     }
     if (outcome === "timeout") {
       lastStderrTail = stderrTail
@@ -468,7 +494,7 @@ export async function runIsolatedReview(
       status: "completed",
       isolation: "isolated",
       findingsPath: input.findingsPath,
-      findingsWritten: existsSync(input.findingsPath),
+      findingsWritten: true,
       reviewerOutput: output ?? "",
       stderrTail,
       reviewerUsage: totalUsage,
@@ -481,7 +507,8 @@ export async function runIsolatedReview(
 
 export function degradedSummary(result: IsolatedReviewResult): string {
   if (result.status !== "degraded") return ""
-  return `isolated_review degraded (${result.spawnError}); findings at ${path.resolve(result.findingsPath)}; run 04-review in-session`
+  const detail = result.reviewerError ? `: ${result.reviewerError}` : ""
+  return `isolated_review degraded (${result.spawnError}${detail}); findings at ${path.resolve(result.findingsPath)}; run 04-review in-session`
 }
 
 const FALLBACK_PROMPT = [

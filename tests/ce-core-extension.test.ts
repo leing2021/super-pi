@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import path from "node:path"
-import { mkdir, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { createIsolatedReviewTool } from "../extensions/ce-core/tools/isolated-review"
 import { readFileSync } from "node:fs"
 import { visibleWidth } from "@earendil-works/pi-tui"
 import ceCoreExtension, { COMPACTION_FOCUS_INSTRUCTIONS } from "../extensions/ce-core/index"
@@ -2947,6 +2949,41 @@ describe("public exports", () => {
 })
 
 describe("isolated_review registration wiring", () => {
+  const failure = JSON.stringify({
+    type: "message_end",
+    message: {
+      role: "assistant", provider: "example", model: "test-model", content: [],
+      stopReason: "error", errorMessage: "Server requested 90s retry delay (max: 30s). 429 private detail",
+      usage: { input: 0, output: 0, totalTokens: 0 },
+    },
+  })
+
+  test.each([
+    ["silent exit", "", "reviewer-silent-exit"],
+    ["zero usage error", `${failure}\n`, "error (429)"],
+    ["retry recovered but no artifact", `${failure}\n{"type":"message_end","message":{"role":"assistant","stopReason":"stop","content":[{"type":"text","text":"done"}]}}\n`, "missing-findings"],
+  ])("%s without findings never completes", async (_, stdout, diagnostic) => {
+    const repoRoot = await mkdtemp(path.join(tmpdir(), "review-exit-"))
+    const findingsPath = path.join(repoRoot, "findings.md")
+    const tool = createIsolatedReviewTool({
+      probeCliVersion: async () => "1.12.0",
+      spawnFn: () => ({
+        stdout: { on: (_, emit) => emit(stdout) }, stderr: { on: () => {} },
+        on: (_, exit) => queueMicrotask(() => exit(0)), kill: () => {}, killed: false,
+      }),
+    })
+    try {
+      const result = await tool.execute({ repoRoot, diffBase: "HEAD", findingsPath })
+      expect(result.status).toBe("degraded")
+      expect(result).toMatchObject({ spawnError: "child_failed", isolation: "degraded" })
+      expect(result.summary).toContain(diagnostic)
+      expect(result.summary).not.toContain("private detail")
+      expect(readFileSync(findingsPath, "utf8")).toContain("spawn_error: child_failed")
+    } finally {
+      await rm(repoRoot, { recursive: true, force: true })
+    }
+  })
+
   test("forwards the AbortSignal from pi execute into the tool", () => {
     const indexContent = readFileSync(
       path.join(repoRootForWiring(), "extensions", "ce-core", "index.ts"),
