@@ -1,5 +1,9 @@
 # Changelog
 
+### 0.55.1 — clarify engineering friction impact
+
+- **Changed**: the `05-learn` friction capture template lists context waste and user intervention alongside rework and delay as examples of observed impact.
+
 ### 0.55.0 — engineering friction capture and honest degraded isolated reviews
 
 - **Added**: `05-learn` evaluates reusable solutions and engineering friction on independent tracks. Qualifying friction is captured as `docs/frictions/<slug>.md` with an evidence gate, observed impact, a candidate improvement, deduplication by mechanism, and no capture-time fixes or extra user questionnaire. Persisted behavior probes and contract tests cover friction-only, dual-track, no-friction, replay, and insufficient-evidence runs.

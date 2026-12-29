@@ -181,6 +181,7 @@ your-project/
 
 ## 更新日志
 
+- **0.55.1** — `05-learn` 将上下文浪费和用户介入列为已观察到的工程摩擦影响示例。
 - **0.55.0** — `05-learn` 独立沉淀工程摩擦到 `docs/frictions/`（证据准入、同一发生实例去重）；隔离评审未产出 findings 时改为降级，不再误报完成。
 - **0.54.1** — `tool_result` 过滤现在保留 `structuredContent` 且不过滤嵌套调用，codemode 脚本重新拿到 `exit_code` 与完整输出。
 - **0.54.0** — 新版默认许可证改为 MITNC-1.0。
