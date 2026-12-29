@@ -13,6 +13,6 @@ Engineering friction is avoidable work or delay in the engineering process, not 
 # <Short friction title>
 
 - **Evidence:** <stage or operation, observed signal, safe evidence reference if available>
-- **Impact:** <observed rework, delay, or blocked decision>
+- **Impact:** <observed rework, delay, context waste, or user intervention>
 - **Candidate improvement:** <specific prevention and how to check it, or verified fix reference>
 ```
