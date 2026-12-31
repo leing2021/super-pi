@@ -1,6 +1,6 @@
 # Changelog
 
-### 0.56.0 — 2026-12-31: token frugality rule and pending decisions section
+### 0.56.0 — token frugality rule and pending decisions section
 
 - **Added**: `03-work` token-frugality rule for long runs — successful verification collapses to one line, failure logs read per-case, large outputs/files consumed selectively, settled decisions cited instead of re-derived. Context pressure stays owned by chain continuity; the rule reduces bloat, not compaction. Progress update format gains a `Pending decisions` section (blockers, cross-window dependencies, items awaiting authorization).
 - **Tests**: `bun test` 397 pass / 0 fail (baseline held), `tsc --noEmit` clean.
