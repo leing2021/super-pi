@@ -22,6 +22,7 @@ See [shared pipeline instructions](../references/pipeline-config.md) for model r
 8. End by chaining into `04-review` (see Workflow step 15) — no user prompt between stages
 9. When designing/restructuring modules, use the deep-module vocabulary (`../references/module-design.md`) — evaluate depth and seam placement.
 10. **Continuous execution:** do not pause between units for confirmation. Progress goes to `session_checkpoint`; report once at completion. Four — and only four — valves may stop and ask: (1) stop-the-line failure that cannot self-heal, (2) 3-failure cap on the same unit, (3) destructive or irreversible operations (delete, overwrite, force-push, or anything without an undo path), (4) spec ambiguity or plan gap discovered mid-execution — record as blocker, ask, never guess. Do not automate past any valve.
+11. **Token frugality on long runs:** context pressure is owned by chain continuity (never a reason to stop), so the lever is not producing bloat: successful verification logs collapse to one line (test count + exit code); read failure logs only for the failing case; filter large command outputs before they enter context; read large files by section/diff, not whole-file repeatedly; cite plan/ADR lines instead of re-deriving settled decisions.
 
 > **Advanced:** If you need external child agent delegation (background runs, parallel audits), install `pi-subagents` separately. Super Pi does not require it.
 
