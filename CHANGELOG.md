@@ -1,8 +1,9 @@
 # Changelog
 
-### Unreleased
+### 0.56.0 — 2026-12-31
 
 - **Added**: `03-work` token-frugality rule for long runs — successful verification collapses to one line, failure logs read per-case, large outputs/files consumed selectively, settled decisions cited instead of re-derived. Context pressure stays owned by chain continuity; the rule reduces bloat, not compaction. Progress update format gains a `Pending decisions` section (blockers, cross-window dependencies, items awaiting authorization).
+- **Tests**: `bun test` 397 pass / 0 fail (baseline held), `tsc --noEmit` clean.
 
 ### 0.55.1 — clarify engineering friction impact
 
@@ -536,7 +537,7 @@ Tests: 329 passing (1465 assertions) — +1 contract test with per-anchor baseli
 - Added `05-learn` solution artifact documenting the three approaches to extension tool overlap: delegation, source integration, and namespace isolation.
 - Fixed user-facing error message in `ce_parallel_subagent` to use the correct tool name.
 
-### Unreleased — Workflow simplification and rule loading cleanup
+### 0.56.0 — 2026-12-31 — Workflow simplification and rule loading cleanup
 - Merged `08-status` into `06-next`; `06-next` now supports both next-step recommendations and verbose full status reports.
 - Removed standalone `10-rules`; `02-plan`, `03-work`, and `04-review` now load project rules directly and share `skills/references/language-detection.md`.
 - Renamed `09-help` to `08-help` so skill numbering remains continuous after removing `08-status`.
